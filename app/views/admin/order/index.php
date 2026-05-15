@@ -77,11 +77,6 @@
                         <td colspan="7" style="padding: 40px; text-align: center; color: var(--text-muted);">
                             <div style="font-size: 3rem; margin-bottom: 10px;">🔍</div>
                             <p>Không tìm thấy đơn hàng nào phù hợp.</p>
-                            <?php if ($_SESSION['role_id'] == 2): ?>
-                                <p style="font-size: 0.85rem; color: var(--orange);">
-                                    <i class="fas fa-info-circle"></i> Bạn đang đăng nhập với quyền <strong>Dược sĩ</strong>, hệ thống chỉ hiển thị các đơn hàng có toa thuốc (Rx).
-                                </p>
-                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endif; ?>

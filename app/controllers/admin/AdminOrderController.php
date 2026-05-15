@@ -38,10 +38,8 @@ class AdminOrderController extends BaseController {
         $where = ["1=1"];
         $params = [];
         
-        // Note: Dược sĩ mặc định chỉ được xem các đơn hàng có toa thuốc (Rx)
-        if ($_SESSION['role_id'] == 2) {
-            $where[] = "o.has_prescription = 1";
-        }
+        // Tất cả các role (bao gồm Dược sĩ) hiện có thể xem toàn bộ đơn hàng
+        // Nếu cần giới hạn lại, có thể thêm logic ở đây
         
         if ($q !== '') {
             $where[] = "(o.order_id = :qid OR u.full_name LIKE :q OR o.shipping_name LIKE :q OR o.shipping_phone LIKE :q)";
@@ -96,11 +94,7 @@ class AdminOrderController extends BaseController {
             $this->redirect(BASE_URL . 'admin/order');
         }
 
-        // Object-level permission (Pharmacist only sees Rx orders)
-        if ($_SESSION['role_id'] == 2 && !$order['has_prescription']) {
-            $_SESSION['error_message'] = "Bạn không có quyền truy cập đơn hàng này.";
-            $this->redirect(BASE_URL . 'admin/order');
-        }
+        // Đã xóa giới hạn: Dược sĩ có thể xem chi tiết mọi đơn hàng
         
         $details = $db->query("SELECT od.*, b.batch_number 
                               FROM order_details od 
