@@ -9,6 +9,13 @@ if (php_sapi_name() === 'cli-server') {
 }
 
 // Absolute URL for Emails/External links
-$protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http";
+$isSecure = false;
+if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') {
+    $isSecure = true;
+} elseif (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https' || !empty($_SERVER['HTTP_X_FORWARDED_SSL']) && $_SERVER['HTTP_X_FORWARDED_SSL'] === 'on') {
+    $isSecure = true;
+}
+
+$protocol = $isSecure ? "https" : "http";
 $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
 define('SITE_URL', $protocol . '://' . $host . BASE_URL);
