@@ -120,13 +120,7 @@ class AdminOrderController extends BaseController {
             $orderId = $_POST['order_id'];
             $status = $_POST['status'];
 
-            // Quyền: Dược sĩ chỉ xử lý đơn có toa, các role khác cần quyền process_orders
-            if ($_SESSION['role_id'] == 2) {
-                $order = $this->orderModel->getOrderById($orderId);
-                if (!$order || !$order['has_prescription']) {
-                    $this->denyAccess();
-                }
-            } else {
+            if ($_SESSION['role_id'] != 2) {
                 $this->checkPermission('process_orders');
             }
 
@@ -179,13 +173,7 @@ class AdminOrderController extends BaseController {
             $orderId = $_POST['order_id'];
             $reason = $_POST['cancel_reason'] ?? 'Không rõ lý do';
 
-            // Quyền: Dược sĩ chỉ xử lý đơn có toa, các role khác cần quyền process_orders
-            if ($_SESSION['role_id'] == 2) {
-                $order = $this->orderModel->getOrderById($orderId);
-                if (!$order || !$order['has_prescription']) {
-                    $this->denyAccess();
-                }
-            } else {
+            if ($_SESSION['role_id'] != 2) {
                 $this->checkPermission('process_orders');
             }
             
