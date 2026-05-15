@@ -115,7 +115,7 @@ require_once __DIR__ . '/../../../config/pusher_config.php';
 
     // 1. Gửi Heartbeat duy trì Online State (15s/lần)
     function globalSendPing() {
-        fetch(window.BASE_URL + 'api/heartbeat.php').catch(e => {
+        fetch('<?= BASE_URL ?>api/heartbeat.php').catch(e => {
             let badge = document.getElementById('statusBadge');
             if (badge) {
                 badge.className = 'status-badge offline';
