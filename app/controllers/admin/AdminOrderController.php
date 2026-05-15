@@ -133,8 +133,14 @@ class AdminOrderController extends BaseController {
             
             $db = (new BaseModel())->db;
             
-            // Lấy trạng thái cũ để Log
+            // Lấy trạng thái cũ để kiểm tra
             $oldStatus = $db->query("SELECT status FROM orders WHERE order_id = " . intval($orderId))->fetchColumn();
+
+            if ($status === $oldStatus) {
+                // Trạng thái không đổi, không cần làm gì cả (tránh gửi mail trùng lặp)
+                $this->redirect(BASE_URL . 'admin/order/detail?id=' . $orderId);
+                return;
+            }
 
             $sql = "UPDATE orders SET status = :status";
             if ($status === 'completed') {
@@ -189,7 +195,15 @@ class AdminOrderController extends BaseController {
             try {
                 $db->beginTransaction();
                 
-                // 1. Cập nhật trạng thái đơn hàng (Sửa chính tả: cancelled)
+                $oldStatus = $db->query("SELECT status FROM orders WHERE order_id = " . intval($orderId))->fetchColumn();
+                if ($oldStatus === 'cancelled') {
+                    $db->rollBack();
+                    $_SESSION['error_message'] = "Đơn hàng này đã được hủy trước đó.";
+                    $this->redirect(BASE_URL . 'admin/order');
+                    return;
+                }
+                
+                // 1. Cập nhật trạng thái đơn hàng
                 $db->prepare("UPDATE orders SET status = 'cancelled', cancel_reason = ? WHERE order_id = ?")->execute([$reason, $orderId]);
 
                 // 2. Hoàn trả hàng về kho
