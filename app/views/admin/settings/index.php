@@ -1,117 +1,106 @@
-<?php include __DIR__ . '/../../layout/header.php'; ?>
+<?php include __DIR__ . '/../../layout/admin_header.php'; ?>
 
-<style>
-.toggle-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--border, rgba(0,0,0,0.05));
-}
-.toggle-row:last-child {
-  border-bottom: none;
-}
-.toggle {
-  position: relative;
-  display: inline-block;
-  width: 50px;
-  height: 28px;
-}
-.toggle input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-.toggle-slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background-color: #ccc;
-  transition: .4s;
-  border-radius: 34px;
-}
-.toggle-slider:before {
-  position: absolute;
-  content: "";
-  height: 20px;
-  width: 20px;
-  left: 4px;
-  bottom: 4px;
-  background-color: white;
-  transition: .4s;
-  border-radius: 50%;
-}
-input:checked + .toggle-slider {
-  background-color: var(--blue, #2196F3);
-}
-input:checked + .toggle-slider:before {
-  transform: translateX(22px);
-}
-</style>
-
-<div class="container section animate-fade-up">
-    <h1 class="section-title">Cấu hình hệ thống</h1>
+    <!-- Page Header -->
+    <div class="admin-page-header">
+        <div>
+            <h1 class="admin-page-title"><i class="fas fa-cog" style="color: var(--admin-accent); margin-right: 8px;"></i>Cấu hình hệ thống</h1>
+            <p class="admin-page-desc">Quản lý các thông số cốt lõi và cài đặt bảo mật</p>
+        </div>
+    </div>
 
     <?php if (isset($_SESSION['flash_success'])): ?>
-        <div style="background: var(--green); color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
-            <?= htmlspecialchars($_SESSION['flash_success']) ?>
+        <div style="background: #ecfdf5; border-left: 4px solid #10b981; color: #065f46; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; font-weight: 500;">
+            <i class="fas fa-check-circle" style="margin-right: 8px;"></i><?= htmlspecialchars($_SESSION['flash_success']) ?>
             <?php unset($_SESSION['flash_success']); ?>
         </div>
     <?php endif; ?>
 
-    <div style="max-width: 600px; margin: 0 auto;">
-        <div class="glass-card" style="padding: 30px;">
-            <form method="POST" action="<?= BASE_URL ?>admin/settings/save">
-                <?= $csrf_field ?>
-
-                <div class="form-group" style="margin-bottom: 20px;">
-                    <label style="display: block; margin-bottom: 8px; font-weight: 600;">Tên hệ thống</label>
-                    <input type="text" name="site_name" value="<?= htmlspecialchars($settings['site_name'] ?? '') ?>" class="form-control" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);">
-                </div>
-
-                <div class="form-group" style="margin-bottom: 20px;">
-                    <label style="display: block; margin-bottom: 8px; font-weight: 600;">Email Admin</label>
-                    <input type="email" name="email" value="<?= htmlspecialchars($settings['email'] ?? '') ?>" class="form-control" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);">
-                </div>
-
-                <div class="form-group" style="margin-bottom: 30px;">
-                    <label style="display: block; margin-bottom: 8px; font-weight: 600;">Ngôn ngữ</label>
-                    <select name="lang" class="form-control" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);">
-                        <option value="vi" <?= ($settings['lang'] ?? '') === 'vi' ? 'selected' : '' ?>>Tiếng Việt</option>
-                        <option value="en" <?= ($settings['lang'] ?? '') === 'en' ? 'selected' : '' ?>>English</option>
-                    </select>
-                </div>
-
-                <div style="margin-bottom: 30px; padding: 20px; background: rgba(0,0,0,0.02); border-radius: 12px; border: 1px solid var(--border);">
-                    <h3 style="font-size: 1.1rem; margin-bottom: 15px;">🔒 Bảo mật & Thông báo</h3>
-
-                    <div class="toggle-row">
-                        <div>
-                            <strong>Nhận thông báo email</strong>
-                            <p style="margin: 4px 0 0; font-size: 0.85rem; color: var(--text-muted);">Gửi email cho Admin khi có đơn hàng mới</p>
+    <div style="max-width: 800px;">
+        <form method="POST" action="<?= BASE_URL ?>admin/settings/save">
+            <?= $csrf_field ?>
+            
+            <div class="admin-card" style="margin-bottom: 24px;">
+                <div class="admin-card-header">
+                    <div class="admin-card-title">
+                        <div class="card-icon" style="background: rgba(59, 130, 246, 0.1); color: var(--blue);">
+                            <i class="fas fa-sliders-h"></i>
                         </div>
-                        <label class="toggle">
-                            <input type="checkbox" name="notify" <?= !empty($settings['notify']) ? 'checked' : '' ?>>
-                            <span class="toggle-slider"></span>
-                        </label>
-                    </div>
-
-                    <div class="toggle-row">
-                        <div>
-                            <strong>Xác thực 2 bước (2FA)</strong>
-                            <p style="margin: 4px 0 0; font-size: 0.85rem; color: var(--text-muted);">Tăng cường bảo mật cho tài khoản Quản trị viên</p>
-                        </div>
-                        <label class="toggle">
-                            <input type="checkbox" name="twofa" <?= !empty($settings['twofa']) ? 'checked' : '' ?>>
-                            <span class="toggle-slider"></span>
-                        </label>
+                        Thông tin cơ bản
                     </div>
                 </div>
+                <div class="admin-card-body">
+                    <div class="admin-form-group">
+                        <label class="admin-label">Tên hệ thống</label>
+                        <input type="text" name="site_name" value="<?= htmlspecialchars($settings['site_name'] ?? '') ?>" class="admin-input" placeholder="Ví dụ: Nhà thuốc 1985">
+                    </div>
 
-                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 1rem;">Lưu cấu hình</button>
-            </form>
-        </div>
+                    <div class="admin-form-group">
+                        <label class="admin-label">Email Admin liên lạc</label>
+                        <input type="email" name="email" value="<?= htmlspecialchars($settings['email'] ?? '') ?>" class="admin-input" placeholder="admin@domain.com">
+                    </div>
+                </div>
+            </div>
+
+            <!-- MAINTANANCE SECTION -->
+            <div class="admin-card" style="margin-bottom: 24px;">
+                <div class="admin-card-header">
+                    <div class="admin-card-title">
+                        <div class="card-icon" style="background: rgba(239, 68, 68, 0.1); color: var(--danger);">
+                            <i class="fas fa-power-off"></i>
+                        </div>
+                        Trạng thái Vận hành
+                    </div>
+                </div>
+                <div class="admin-card-body">
+                    
+                    <!-- Toggle: Maintenance Mode -->
+                    <div style="display: flex; align-items: flex-start; gap: 15px; padding: 15px 0; border-bottom: 1px solid var(--admin-border);">
+                        <div style="padding-top: 2px;">
+                            <input type="checkbox" name="maintenance_mode" id="setting_maintenance" class="admin-input" style="width: 20px; height: 20px; cursor: pointer; accent-color: var(--danger);" <?= !empty($settings['maintenance_mode']) ? 'checked' : '' ?>>
+                        </div>
+                        <div style="flex: 1;">
+                            <label for="setting_maintenance" style="font-weight: 600; color: var(--danger); cursor: pointer; display: block; font-size: 1.05rem;">Bảo trì toàn hệ thống</label>
+                            <span style="font-size: 0.85rem; color: var(--admin-muted); display: block; margin-top: 4px;">Đóng toàn bộ trang web dành cho khách hàng. Bất cứ ai truy cập sẽ thấy trang thông báo bảo trì. Nhân viên nội bộ vẫn có thể truy cập <code>Pharmacy/auth/login</code> để đăng nhập.</span>
+                            
+                            <!-- Maintenance Message (Only shows when maintenance is checked/related) -->
+                            <div style="margin-top: 15px;">
+                                <label class="admin-label" style="font-size: 0.85rem;">Thông báo hiển thị cho khách hàng</label>
+                                <textarea name="maintenance_message" class="admin-input" rows="3" placeholder="Xin lỗi quý khách, hệ thống đang tạm ngưng để nâng cấp. Vui lòng quay lại sau ít phút..."><?= htmlspecialchars($settings['maintenance_message'] ?? 'Hệ thống đang được bảo trì nâng cấp. Vui lòng quay lại sau.') ?></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Toggle: Disable Orders -->
+                    <div style="display: flex; align-items: flex-start; gap: 15px; padding: 15px 0; border-bottom: 1px solid var(--admin-border);">
+                        <div style="padding-top: 2px;">
+                            <input type="checkbox" name="disable_checkout" id="setting_checkout" class="admin-input" style="width: 20px; height: 20px; cursor: pointer; accent-color: var(--warning);" <?= !empty($settings['disable_checkout']) ? 'checked' : '' ?>>
+                        </div>
+                        <div>
+                            <label for="setting_checkout" style="font-weight: 600; color: var(--admin-text); cursor: pointer; display: block;">Tạm ngưng nhận đơn hàng mới</label>
+                            <span style="font-size: 0.85rem; color: var(--admin-muted);">Khách hàng vẫn xem được sản phẩm nhưng nút Thanh toán/Đặt hàng bị vô hiệu hóa.</span>
+                        </div>
+                    </div>
+
+                    <!-- Toggle: Disable Registration -->
+                    <div style="display: flex; align-items: flex-start; gap: 15px; padding: 15px 0;">
+                        <div style="padding-top: 2px;">
+                            <input type="checkbox" name="disable_registration" id="setting_registration" class="admin-input" style="width: 20px; height: 20px; cursor: pointer;" <?= !empty($settings['disable_registration']) ? 'checked' : '' ?>>
+                        </div>
+                        <div>
+                            <label for="setting_registration" style="font-weight: 600; color: var(--admin-text); cursor: pointer; display: block;">Tạm khóa đăng ký thành viên mới</label>
+                            <span style="font-size: 0.85rem; color: var(--admin-muted);">Chức năng tạo tài khoản Khách hàng mới sẽ bị tắt.</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px;">
+                <button type="submit" class="btn-admin btn-admin-primary">
+                    <i class="fas fa-save"></i> Lưu cấu hình
+                </button>
+            </div>
+        </form>
     </div>
-</div>
 
-<?php include __DIR__ . '/../../layout/footer.php'; ?>
+<?php include __DIR__ . '/../../layout/admin_footer.php'; ?>

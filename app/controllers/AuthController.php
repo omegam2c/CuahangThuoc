@@ -69,8 +69,20 @@ class AuthController extends BaseController {
                 $user = $this->userModel->getUserByEmailOrUsername($credential);
 
                 if ($user && password_verify($password, $user['password_hash'])) {
+                    // Kiểm tra bảo trì hệ thống cho Khách hàng
+                    $isMaintenance = false;
+                    $settingsPath = __DIR__ . '/../../storage/settings.json';
+                    if (file_exists($settingsPath)) {
+                        $settingsData = json_decode(file_get_contents($settingsPath), true);
+                        if (!empty($settingsData['maintenance_mode'])) {
+                            $isMaintenance = true;
+                        }
+                    }
+
                     if (!$user['is_active']) {
                         $errors[] = "Tài khoản của bạn đã bị khóa.";
+                    } elseif ($isMaintenance && $user['role_id'] == 4) {
+                        $errors[] = "Hệ thống đang bảo trì. Chức năng đăng nhập dành cho khách hàng tạm thời bị khóa.";
                     } else {
                         // Reset rate limit khi login thành công
                         unset($_SESSION['login_attempts'], $_SESSION['last_attempt_time']);
@@ -92,8 +104,14 @@ class AuthController extends BaseController {
                         // Log Login thành công
                         $this->activityLog->log($user['user_id'], 'login', 'users', $user['user_id'], "Đăng nhập hệ thống thành công");
 
-                        // Phân luồng Dashboard theo Role: Tất cả về Home (Ref point 🏠)
-                        $this->redirect(BASE_URL . 'home');
+                        // Phân luồng Dashboard theo Role
+                        if ($user['role_id'] == 1 || $user['role_id'] == 3) {
+                            $this->redirect(BASE_URL . 'admin/dashboard');
+                        } elseif ($user['role_id'] == 2) {
+                            $this->redirect(BASE_URL . 'doctor/dashboard');
+                        } else {
+                            $this->redirect(BASE_URL . 'home');
+                        }
                     }
                 } else {
                     // Log Login thất bại

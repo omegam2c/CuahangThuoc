@@ -47,6 +47,24 @@ $urlParts = explode('/', $url);
 $controllerName = $urlParts[0];
 $actionName = isset($urlParts[1]) ? $urlParts[1] : 'index';
 
+// -------------------------------------------------------------
+// MIDDLEWARE: BẢO TRÌ HỆ THỐNG
+// -------------------------------------------------------------
+$settingsFile = __DIR__ . '/storage/settings.json';
+if (file_exists($settingsFile)) {
+    $settingsData = json_decode(file_get_contents($settingsFile), true);
+    if (!empty($settingsData['maintenance_mode'])) {
+        // Chỉ cho phép truy cập các phân hệ quản trị (admin, doctor, auth, api)
+        $allowedControllers = ['admin', 'doctor', 'auth', 'api'];
+        if (!in_array($controllerName, $allowedControllers)) {
+            $maintenance_message = $settingsData['maintenance_message'] ?? 'Hệ thống đang được bảo trì nâng cấp. Vui lòng quay lại sau.';
+            require_once __DIR__ . '/app/views/maintenance.php';
+            exit(); // Ngắt toàn bộ luồng xử lý tiếp theo
+        }
+    }
+}
+// -------------------------------------------------------------
+
 // Xử lý routing cơ bản
 if ($controllerName === 'home' || $controllerName === '') {
     require_once 'app/controllers/HomeController.php';

@@ -99,6 +99,20 @@ class BaseController {
     }
 
     /**
+     * Chặn quyền Admin/StoreOwner/Pharmacist không được vào trang Frontend
+     */
+    protected function preventAdminAccessToFrontend() {
+        if (isset($_SESSION['role_id']) && in_array($_SESSION['role_id'], [1, 2, 3])) {
+            if ($_SESSION['role_id'] == 2) {
+                $this->redirect(BASE_URL . 'doctor/dashboard');
+            } else {
+                $this->redirect(BASE_URL . 'admin/dashboard');
+            }
+            exit;
+        }
+    }
+
+    /**
      * Load view với dữ liệu
      */
     protected function loadView($viewName, $data = []) {

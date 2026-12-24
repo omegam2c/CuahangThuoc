@@ -82,15 +82,17 @@
             </div>
             
             <div style="display: flex; gap: 15px; margin-bottom: 30px;">
-                <?php if (($product['stock_quantity'] ?? 0) > 0): ?>
-                    <div style="display: flex; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; width: 120px;">
-                        <button type="button" onclick="const q=document.getElementById('detailQty'); if(q.value>1) q.value--;" style="width: 40px; background: #f5f5f5; border: none; font-size: 1.2rem; cursor: pointer;">-</button>
-                        <input type="number" id="detailQty" value="1" min="1" style="width: 40px; text-align: center; border: none; border-left: 1px solid var(--border); border-right: 1px solid var(--border); font-weight: bold;">
-                        <button type="button" onclick="const q=document.getElementById('detailQty'); q.value++;" style="width: 40px; background: #f5f5f5; border: none; font-size: 1.2rem; cursor: pointer;">+</button>
-                    </div>
-                    <button onclick="addToCart(<?= $product['product_id'] ?>, document.getElementById('detailQty').value)" class="btn btn-premium" style="flex: 1; font-size: 1.1rem;">🛒 Thêm vào giỏ hàng</button>
-                <?php else: ?>
-                    <button disabled class="btn" style="flex: 1; font-size: 1.1rem; background: #999; color: white; cursor: not-allowed; border: none; padding: 12px;">Sản phẩm hiện đang hết hàng</button>
+                <?php if (!isset($_SESSION['role_id']) || $_SESSION['role_id'] == 4): ?>
+                    <?php if (($product['stock_quantity'] ?? 0) > 0): ?>
+                        <div style="display: flex; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; width: 120px;">
+                            <button type="button" onclick="const q=document.getElementById('detailQty'); if(q.value>1) q.value--;" style="width: 40px; background: #f5f5f5; border: none; font-size: 1.2rem; cursor: pointer;">-</button>
+                            <input type="number" id="detailQty" value="1" min="1" style="width: 40px; text-align: center; border: none; border-left: 1px solid var(--border); border-right: 1px solid var(--border); font-weight: bold;">
+                            <button type="button" onclick="const q=document.getElementById('detailQty'); q.value++;" style="width: 40px; background: #f5f5f5; border: none; font-size: 1.2rem; cursor: pointer;">+</button>
+                        </div>
+                        <button onclick="addToCart(<?= $product['product_id'] ?>, document.getElementById('detailQty').value)" class="btn btn-premium" style="flex: 1; font-size: 1.1rem;">🛒 Thêm vào giỏ hàng</button>
+                    <?php else: ?>
+                        <button disabled class="btn" style="flex: 1; font-size: 1.1rem; background: #999; color: white; cursor: not-allowed; border: none; padding: 12px;">Sản phẩm hiện đang hết hàng</button>
+                    <?php endif; ?>
                 <?php endif; ?>
             </div>
             

@@ -28,10 +28,17 @@ class AccountController extends BaseController {
         $db = (new BaseModel())->db;
         $user = $db->query("SELECT * FROM users WHERE user_id = " . intval($_SESSION['user_id']))->fetch(PDO::FETCH_ASSOC);
 
-        $this->loadView('user/profile', [
-            'user' => $user,
-            'pageTitle' => 'Thông tin tài khoản'
-        ]);
+        if (in_array($_SESSION['role_id'], [1, 2, 3])) {
+            $this->loadView('admin/account', [
+                'user' => $user,
+                'pageTitle' => 'Thông tin tài khoản'
+            ]);
+        } else {
+            $this->loadView('user/profile', [
+                'user' => $user,
+                'pageTitle' => 'Thông tin tài khoản'
+            ]);
+        }
     }
 
     /**
@@ -72,6 +79,10 @@ class AccountController extends BaseController {
      * Lịch sử đơn hàng
      */
     public function orders() {
+        if ($_SESSION['role_id'] != 4) {
+            $this->redirect(BASE_URL . 'account');
+            return;
+        }
         $orders = $this->orderModel->getOrdersByUserId($_SESSION['user_id']);
         $this->loadView('user/orders', ['orders' => $orders, 'pageTitle' => 'Lịch sử đơn hàng']);
     }
@@ -80,6 +91,10 @@ class AccountController extends BaseController {
      * Chi tiết đơn hàng
      */
     public function order_detail() {
+        if ($_SESSION['role_id'] != 4) {
+            $this->redirect(BASE_URL . 'account');
+            return;
+        }
         $orderId = $_GET['id'] ?? 0;
         $order = $this->orderModel->getOrderById($orderId);
         if (!$order || $order['user_id'] != $_SESSION['user_id']) $this->redirect(BASE_URL . 'account/orders');

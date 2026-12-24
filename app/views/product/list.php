@@ -105,7 +105,9 @@
                             </div>
 
                             <?php if (($p['stock_quantity'] ?? 0) > 0): ?>
+                                <?php if (!isset($_SESSION['role_id']) || $_SESSION['role_id'] == 4): ?>
                                 <button onclick="addToCart(<?= $p['product_id'] ?>)" class="btn btn-premium" style="width: 100%; padding: 8px;">Thêm vào giỏ</button>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <button disabled class="btn" style="width: 100%; padding: 8px; background: #999; color: white; cursor: not-allowed; border: none;">Hết hàng</button>
                             <?php endif; ?>

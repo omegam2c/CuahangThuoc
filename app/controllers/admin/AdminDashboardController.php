@@ -6,136 +6,167 @@ require_once __DIR__ . '/../../Services/InventoryService.php';
 
 class AdminDashboardController extends BaseController {
     private $inventoryService;
-    
+
     public function __construct() {
         parent::__construct();
         if (!isset($_SESSION['user_id'])) {
             $this->redirect(BASE_URL . 'auth/login');
         }
-        $this->checkPermission('view_business_stats'); // Ref point 🔴 - Aligned with DB
+        $this->checkPermission('view_business_stats');
         $this->inventoryService = new InventoryService();
     }
-    
+
     public function index() {
-        $db = (new BaseModel())->db;
-        
-        // 1. Thống kê tổng quan
-        $totalProducts = $db->query("SELECT COUNT(*) FROM products")->fetchColumn();
-        $totalOrders = $db->query("SELECT COUNT(*) FROM orders")->fetchColumn();
-        $totalUsers = $db->query("SELECT COUNT(*) FROM users")->fetchColumn();
-        $expiredCount = $db->query("SELECT COUNT(*) FROM batches WHERE status = 'expired' AND quantity_remaining > 0")->fetchColumn();
-        
-        $todayOrders = $db->query("SELECT COUNT(*) FROM orders WHERE DATE(order_date) = CURDATE()")->fetchColumn();
-        $monthlyRevenue = $db->query("SELECT SUM(total_amount) FROM orders WHERE status='completed' AND MONTH(order_date) = MONTH(CURDATE()) AND YEAR(order_date) = YEAR(CURDATE())")->fetchColumn() ?: 0;
-        
-        // 2. Doanh thu tháng hiện tại
-        $year = date('Y');
-        $month = date('m');
-        $revSql = "SELECT DATE(order_date) as date, SUM(total_amount) as daily_revenue 
-                   FROM orders 
-                   WHERE YEAR(order_date) = :year AND MONTH(order_date) = :month AND status = 'completed' 
-                   GROUP BY DATE(order_date) 
-                   ORDER BY DATE(order_date)";
-        $stmt = $db->prepare($revSql);
-        $stmt->execute(['year' => $year, 'month' => $month]);
-        $revenueData = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        
-        // 3. Sản phẩm bán chạy (Từ View v_bestsellers)
-        $bestSellers = $db->query("SELECT * FROM v_bestsellers LIMIT 5")->fetchAll(PDO::FETCH_ASSOC);
+        $db     = (new BaseModel())->db;
+        $roleId = (int)($_SESSION['role_id'] ?? 0);
 
-        // 4. Tối ưu N+1 Query: Doanh thu 6 tháng gần nhất (Ref point 10 - N+1 Problem)
-        $revenueChartData = [];
-        $sixMonthsAgo = date('Y-m-01', strtotime('-5 months'));
-        
-        $revSql = "SELECT DATE_FORMAT(order_date, '%m/%Y') as month_year, 
-                          SUM(total_amount) as rev, 
-                          COUNT(order_id) as cnt 
-                   FROM orders 
-                   WHERE status='completed' AND order_date >= :since
-                   GROUP BY DATE_FORMAT(order_date, '%m/%Y')
-                   ORDER BY MIN(order_date) ASC";
-        $revStmt = $db->prepare($revSql);
-        $revStmt->execute(['since' => $sixMonthsAgo]);
-        $revResults = $revStmt->fetchAll(PDO::FETCH_ASSOC);
+        // ===== SHARED DATA (all roles) =====
+        $todayOrders    = $db->query("SELECT COUNT(*) FROM orders WHERE DATE(order_date) = CURDATE()")->fetchColumn();
+        $monthlyRevenue = $db->query("SELECT COALESCE(SUM(total_amount),0) FROM orders WHERE status='completed' AND MONTH(order_date)=MONTH(CURDATE()) AND YEAR(order_date)=YEAR(CURDATE())")->fetchColumn();
+        $lastMonthRevenue = $db->query("SELECT COALESCE(SUM(total_amount),0) FROM orders WHERE status='completed' AND MONTH(order_date)=MONTH(DATE_SUB(CURDATE(),INTERVAL 1 MONTH)) AND YEAR(order_date)=YEAR(DATE_SUB(CURDATE(),INTERVAL 1 MONTH))")->fetchColumn();
 
-        foreach ($revResults as $row) {
-            $revenueChartData[] = [
-                'month' => 'T' . explode('/', $row['month_year'])[0],
-                'revenue' => (float)$row['rev'] / 1000000,
-                'completed' => (int)$row['cnt']
-            ];
-        }
-
-        // 5. Tối ưu N+1 Query: Người dùng mới (Ref point 10)
-        $fourWeeksAgo = date('Y-m-d', strtotime('-4 weeks'));
-        $userSql = "SELECT DATE_FORMAT(created_at, '%v') as week_num, 
-                           COUNT(*) as count,
-                           MIN(DATE(created_at)) as week_start
-                    FROM users 
-                    WHERE created_at >= :since
-                    GROUP BY week_num
-                    ORDER BY week_start ASC";
-        $userStmt = $db->prepare($userSql);
-        $userStmt->execute(['since' => $fourWeeksAgo]);
-        $userResults = $userStmt->fetchAll(PDO::FETCH_ASSOC);
-
-        $weeklyNewUsers = [];
-        foreach ($userResults as $row) {
-            $weeklyNewUsers[] = [
-                'week' => date('d/m', strtotime($row['week_start'])),
-                'count' => (int)$row['count']
-            ];
-        }
-
-        // 6. Trạng thái đơn hàng tháng này (Optimized - Ref point 10)
-        $month = date('m');
-        $year = date('Y');
-        $statusStmt = $db->query("SELECT status, COUNT(*) as cnt FROM orders WHERE MONTH(order_date) = $month AND YEAR(order_date) = $year GROUP BY status");
-        $statusCounts = $statusStmt->fetchAll(PDO::FETCH_KEY_PAIR);
-        $orderStatusData = [
-            'completed' => $statusCounts['completed'] ?? 0,
-            'processing' => ($statusCounts['confirmed'] ?? 0) + ($statusCounts['preparing'] ?? 0) + ($statusCounts['shipping'] ?? 0),
-            'pending' => $statusCounts['pending'] ?? 0,
-            'cancelled' => $statusCounts['cancelled'] ?? 0,
-        ];
-
-        // Top danh mục
-        $topCategories = $db->query("
-            SELECT c.category_name as name, SUM(oi.quantity * oi.unit_price) as sales
-            FROM order_details oi
-            JOIN products p ON oi.product_id = p.product_id
-            JOIN categories c ON p.category_id = c.category_id
-            JOIN orders o ON oi.order_id = o.order_id
-            WHERE o.status = 'completed'
-            GROUP BY c.category_id
-            ORDER BY sales DESC LIMIT 5
+        $recentOrders = $db->query("
+            SELECT o.*, u.full_name as customer_name
+            FROM orders o
+            LEFT JOIN users u ON o.user_id = u.user_id
+            ORDER BY o.order_id DESC LIMIT 8
         ")->fetchAll(PDO::FETCH_ASSOC);
 
-        $recentOrders = $db->query("SELECT * FROM orders ORDER BY order_id DESC LIMIT 5")->fetchAll(PDO::FETCH_ASSOC);
+        // Revenue trend percent
+        $revTrend = 0;
+        if ($lastMonthRevenue > 0) {
+            $revTrend = round((($monthlyRevenue - $lastMonthRevenue) / $lastMonthRevenue) * 100, 1);
+        }
 
-        // Lấy cảnh báo tồn kho (Ref point 🚩)
+        // Revenue chart — 6 months
+        $sixMonthsAgo = date('Y-m-01', strtotime('-5 months'));
+        $revStmt = $db->prepare("
+            SELECT DATE_FORMAT(order_date,'%m/%Y') as month_year,
+                   SUM(total_amount) as rev,
+                   COUNT(order_id) as cnt
+            FROM orders
+            WHERE status='completed' AND order_date >= :since
+            GROUP BY DATE_FORMAT(order_date,'%m/%Y')
+            ORDER BY MIN(order_date) ASC
+        ");
+        $revStmt->execute(['since' => $sixMonthsAgo]);
+        $revenueChartData = [];
+        foreach ($revStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $revenueChartData[] = [
+                'month'     => 'T' . explode('/', $row['month_year'])[0],
+                'revenue'   => round((float)$row['rev'] / 1_000_000, 2),
+                'completed' => (int)$row['cnt'],
+            ];
+        }
+
+        // Order status distribution — current month
+        $month = date('m'); $year = date('Y');
+        $statusCounts = $db->query("SELECT status, COUNT(*) as cnt FROM orders WHERE MONTH(order_date)=$month AND YEAR(order_date)=$year GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
+        $orderStatusData = [
+            'completed'  => (int)($statusCounts['completed']  ?? 0),
+            'processing' => (int)(($statusCounts['confirmed'] ?? 0) + ($statusCounts['preparing'] ?? 0) + ($statusCounts['shipping'] ?? 0)),
+            'pending'    => (int)($statusCounts['pending']    ?? 0),
+            'cancelled'  => (int)($statusCounts['cancelled']  ?? 0),
+        ];
+
+        // Inventory alerts
         $inventoryAlerts = $this->inventoryService->getAllStockAlerts();
 
-        $this->loadView('admin/dashboard', [
-            'stats' => [
-                'products' => $totalProducts,
-                'orders' => $totalOrders,
-                'users' => $totalUsers,
-                'expired' => $expiredCount,
-                'todayOrders' => $todayOrders,
-                'monthlyRevenue' => $monthlyRevenue,
-                'low_stock_count' => count($inventoryAlerts['low_stock']),
-                'near_expiry_count' => count($inventoryAlerts['expiry'])
-            ],
-            'inventoryAlerts' => $inventoryAlerts,
-            'revenueData' => $revenueData,
-            'bestSellers' => $bestSellers,
-            'revenueChartData' => $revenueChartData,
+        // ===== ROLE-SPECIFIC DATA =====
+        $extraData = [];
+
+        if ($roleId === 3) {
+            // OWNER: Business / KPI Dashboard
+            $totalProducts = $db->query("SELECT COUNT(*) FROM products WHERE is_active=1")->fetchColumn();
+            $totalOrders   = $db->query("SELECT COUNT(*) FROM orders WHERE MONTH(order_date)=MONTH(CURDATE()) AND YEAR(order_date)=YEAR(CURDATE())")->fetchColumn();
+            $totalCustomers = $db->query("SELECT COUNT(*) FROM users WHERE role_id=4")->fetchColumn();
+
+            // Top bestsellers
+            $bestSellers = $db->query("SELECT * FROM v_bestsellers LIMIT 6")->fetchAll(PDO::FETCH_ASSOC);
+
+            // Top categories
+            $topCategories = $db->query("
+                SELECT c.category_name as name, SUM(oi.quantity * oi.unit_price) as sales
+                FROM order_details oi
+                JOIN products p ON oi.product_id = p.product_id
+                JOIN categories c ON p.category_id = c.category_id
+                JOIN orders o ON oi.order_id = o.order_id
+                WHERE o.status='completed'
+                GROUP BY c.category_id ORDER BY sales DESC LIMIT 5
+            ")->fetchAll(PDO::FETCH_ASSOC);
+
+            // Weekly new users (4 weeks)
+            $userStmt = $db->prepare("
+                SELECT DATE_FORMAT(created_at,'%v') as week_num, COUNT(*) as count, MIN(DATE(created_at)) as week_start
+                FROM users WHERE created_at >= :since GROUP BY week_num ORDER BY week_start ASC
+            ");
+            $userStmt->execute(['since' => date('Y-m-d', strtotime('-4 weeks'))]);
+            $weeklyNewUsers = [];
+            foreach ($userStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $weeklyNewUsers[] = ['week' => date('d/m', strtotime($row['week_start'])), 'count' => (int)$row['count']];
+            }
+
+            $extraData = compact('totalProducts', 'totalOrders', 'totalCustomers', 'bestSellers', 'topCategories', 'weeklyNewUsers');
+
+        } elseif ($roleId === 1) {
+            // ADMIN: System Health Dashboard
+            $totalUsers    = $db->query("SELECT COUNT(*) FROM users")->fetchColumn();
+            $totalProducts = $db->query("SELECT COUNT(*) FROM products")->fetchColumn();
+
+            // User distribution by role
+            $usersByRole = $db->query("
+                SELECT r.role_name, COUNT(u.user_id) as cnt
+                FROM users u JOIN roles r ON u.role_id = r.role_id
+                GROUP BY r.role_id, r.role_name ORDER BY r.role_id
+            ")->fetchAll(PDO::FETCH_ASSOC);
+
+            // Recent activity logs
+            $recentLogs = $db->query("
+                SELECT al.*, u.full_name, u.username
+                FROM activity_logs al
+                LEFT JOIN users u ON al.user_id = u.user_id
+                ORDER BY al.log_id DESC LIMIT 10
+            ")->fetchAll(PDO::FETCH_ASSOC);
+
+            // Email queue status
+            $emailStats = $db->query("
+                SELECT status, COUNT(*) as cnt FROM email_logs GROUP BY status
+            ")->fetchAll(PDO::FETCH_KEY_PAIR);
+
+            // Recent email logs
+            $recentEmails = $db->query("
+                SELECT * FROM email_logs ORDER BY sent_at DESC LIMIT 8
+            ")->fetchAll(PDO::FETCH_ASSOC);
+
+            // Server metrics
+            $serverMetrics = [
+                'PHP Version'       => PHP_VERSION,
+                'Server OS'         => PHP_OS,
+                'Memory Limit'      => ini_get('memory_limit'),
+                'Max Upload'        => ini_get('upload_max_filesize'),
+                'Max POST'          => ini_get('post_max_size'),
+                'Execution Timeout' => ini_get('max_execution_time') . 's',
+            ];
+
+            $extraData = compact('totalUsers', 'totalProducts', 'usersByRole', 'recentLogs', 'emailStats', 'recentEmails', 'serverMetrics');
+        }
+
+        // ===== FINAL VIEW DATA =====
+        $stats = [
+            'todayOrders'     => $todayOrders,
+            'monthlyRevenue'  => $monthlyRevenue,
+            'revTrend'        => $revTrend,
+            'low_stock_count' => count($inventoryAlerts['low_stock']),
+            'near_expiry_count' => count($inventoryAlerts['expiry']),
+        ];
+
+        $this->loadView('admin/dashboard', array_merge([
+            'stats'           => $stats,
+            'recentOrders'    => $recentOrders,
+            'revenueChartData'=> $revenueChartData,
             'orderStatusData' => $orderStatusData,
-            'weeklyNewUsers' => $weeklyNewUsers,
-            'topCategories' => $topCategories,
-            'recentOrders' => $recentOrders,
-            'pageTitle' => 'Dashboard Quản trị'
-        ]);
+            'inventoryAlerts' => $inventoryAlerts,
+            'pageTitle'       => 'Tổng quan',
+        ], $extraData));
     }
 }

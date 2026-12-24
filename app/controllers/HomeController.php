@@ -9,6 +9,7 @@ class HomeController extends BaseController {
     
     public function __construct() {
         parent::__construct();
+        $this->preventAdminAccessToFrontend();
         $this->cartModel = new CartModel();
         $this->productModel = new ProductModel();
     }

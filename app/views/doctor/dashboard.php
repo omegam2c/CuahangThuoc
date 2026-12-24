@@ -1,166 +1,208 @@
-<?php include __DIR__ . '/../layout/header.php'; ?>
+<?php include __DIR__ . '/../layout/admin_header.php'; ?>
 <?php require_once __DIR__ . '/../../../config/pusher_config.php'; ?>
 
-<div class="container section animate-fade-up">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
-        <div>
-            <h1 class="section-title">Tư vấn trực tuyến</h1>
-            <p style="color: var(--text-muted);">Chào mừng Dược sĩ <strong><?= htmlspecialchars($_SESSION['full_name']) ?></strong> quay trở lại.</p>
-        </div>
-        <div class="status-indicator">
-            <span class="pulse-green"></span>
-            <span style="color: var(--green); font-weight: bold;">Đang trực tuyến</span>
-        </div>
-    </div>
-
-    <div class="glass-card" style="padding: 30px; margin-bottom: 30px;">
-        <div style="display: flex; gap: 20px; align-items: flex-start;">
-            <div style="background: rgba(16, 185, 129, 0.1); padding: 15px; border-radius: 12px;">
-                <svg width="40" height="40" fill="var(--green)" viewBox="0 0 24 24">
-                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
-                </svg>
-            </div>
-            <div>
-                <h3 style="margin-bottom: 10px;">Hướng dẫn tư vấn</h3>
-                <p style="color: var(--text-muted); line-height: 1.6;">
-                    Hệ thống Load Balancer đang tự động phân luồng khách hàng vào hàng đợi. Vui lòng giữ trình duyệt mở. 
-                    Khi có bệnh nhân cần tư vấn WebRTC, hệ thống sẽ hiển thị thông báo chấp nhận ngay bên dưới.
-                </p>
-                <div style="margin-top: 20px;">
-                    <a href="<?= BASE_URL ?>doctor/prescriptions" class="btn btn-premium" style="text-decoration: none;">
-                        📋 Quản lý đơn thuốc cần duyệt
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- DANH SÁCH YÊU CẦU ĐANG CHỜ -->
-    <div class="section-header" style="margin-top: 50px;">
-        <h2 class="section-title" style="font-size: 1.5rem;">Yêu cầu kết nối đang chờ (<?= count($pendingRequests) ?>)</h2>
-    </div>
-
-    <?php if (!empty($pendingRequests)): ?>
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 20px;">
-            <?php foreach ($pendingRequests as $req): ?>
-                <div class="glass-card animate-fade-up" id="req-item-<?= $req['id'] ?>" style="padding: 20px; border-top: 4px solid var(--blue);">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
-                        <div>
-                            <span style="font-size: 0.8rem; color: var(--text-muted);"><?= date('H:i:s', strtotime($req['created_at'])) ?></span>
-                            <h4 style="margin: 5px 0;"><?= htmlspecialchars($req['customer_name']) ?></h4>
-                        </div>
-                        <div style="background: rgba(59, 130, 246, 0.1); padding: 8px; border-radius: 50%;">
-                            <svg width="20" height="20" fill="var(--blue)" viewBox="0 0 24 24">
-                                <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
-                            </svg>
-                        </div>
-                    </div>
-                    <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px;">Đang chờ kết nối tư vấn WebRTC trực tiếp...</p>
-                    <div style="display: flex; gap: 10px;">
-                        <button class="btn btn-premium" style="flex: 1; padding: 10px;" onclick="respondSpecificRequest('accept', <?= $req['id'] ?>)">Chấp nhận</button>
-                        <button class="btn" style="flex: 1; padding: 10px; border: 1px solid var(--border);" onclick="respondSpecificRequest('reject', <?= $req['id'] ?>)">Từ chối</button>
-                    </div>
-                </div>
-            <?php endforeach; ?>
-        </div>
-    <?php else: ?>
-        <div class="glass-card" style="padding: 50px; text-align: center; margin-top: 20px;">
-            <div style="opacity: 0.3; margin-bottom: 20px;">
-                <svg width="80" height="80" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
-                </svg>
-            </div>
-            <h4 style="color: var(--text-muted);">Hiện tại không có yêu cầu tư vấn nào.</h4>
-            <p style="color: var(--text-muted); font-size: 0.9rem;">Hệ thống sẽ tự động cập nhật khi có khách hàng mới.</p>
-        </div>
-    <?php endif; ?>
-
-    <!-- PHIÊN ĐANG HOẠT ĐỘNG -->
-    <?php if ($lastConvo): ?>
-        <div style="margin-top: 50px;">
-            <div class="glass-card" style="background: linear-gradient(135deg, #1e293b 0%, #334155 100%); color: white; padding: 25px; border: none; display: flex; justify-content: space-between; align-items: center;">
-                <div style="display: flex; align-items: center; gap: 20px;">
-                    <div style="background: rgba(16, 101, 52, 0.3); padding: 15px; border-radius: 50%; border: 1px solid var(--green);">
-                        <span class="pulse-green"></span>
-                    </div>
-                    <div>
-                        <h4 style="margin: 0; font-size: 1.2rem;">Phiên tư vấn gần nhất</h4>
-                        <p style="margin: 5px 0 0 0; opacity: 0.8;">Khách hàng: <strong><?= htmlspecialchars($lastConvo['customer_name']) ?></strong></p>
-                    </div>
-                </div>
-                <a href="<?= BASE_URL ?>consult?id=<?= $lastConvo['id'] ?>" class="btn btn-premium" style="background: var(--green); border-color: var(--green); text-decoration: none;">
-                    Tiếp tục tư vấn
-                </a>
-            </div>
-        </div>
-    <?php endif; ?>
-</div>
-
 <style>
-.status-indicator {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: white;
-    padding: 8px 16px;
-    border-radius: 30px;
-    box-shadow: var(--shadow-sm);
+/* === Pharmacist Workflow Dashboard === */
+.workflow-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.online-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--success-bg);
+  border: 1px solid rgba(22,163,74,.15);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--success);
+}
+.pulse-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  position: relative;
+}
+.pulse-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--success);
+  animation: onlinePulse 2s ease infinite;
+}
+@keyframes onlinePulse {
+  0%   { transform: scale(1); opacity: .8; }
+  70%  { transform: scale(2.8); opacity: 0; }
+  100% { transform: scale(1); opacity: 0; }
 }
 
-.pulse-green {
-    display: inline-block;
-    width: 12px;
-    height: 12px;
-    background: var(--green);
-    border-radius: 50%;
-    position: relative;
+/* Consultation request card */
+.consult-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-muted);
+  transition: background var(--transition-fast);
 }
-
-.pulse-green::after {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    border-radius: 50%;
-    background: var(--green);
-    animation: pulse 2s infinite;
+.consult-card:last-child { border-bottom: none; }
+.consult-card:hover { background: var(--bg-page); }
+.consult-avatar {
+  width: 36px; height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--info-bg);
+  color: var(--info);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 14px;
+  flex-shrink: 0;
 }
-
-@keyframes pulse {
-    0% { transform: scale(1); opacity: 0.8; }
-    70% { transform: scale(3); opacity: 0; }
-    100% { transform: scale(1); opacity: 0; }
-}
+.consult-meta { flex: 1; }
+.consult-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.consult-time { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
+.consult-actions { display: flex; gap: 6px; }
 </style>
 
-<script>
-    function respondSpecificRequest(actionType, reqId) {
-        const formData = new URLSearchParams();
-        formData.append('request_id', reqId);
-        formData.append('action', actionType);
+<!-- Page header with online status -->
+<div class="admin-page-header">
+  <div>
+    <h1 class="admin-page-title">Tổng quan — Dược sĩ</h1>
+    <p class="admin-page-desc">Xin chào, <strong><?= htmlspecialchars($_SESSION['full_name']) ?></strong>. Quản lý tư vấn và duyệt đơn thuốc.</p>
+  </div>
+  <div class="admin-page-actions">
+    <div class="online-pill">
+      <div class="pulse-dot"></div>
+      Đang trực tuyến
+    </div>
+    <a href="<?= BASE_URL ?>doctor/prescriptions" class="btn-admin btn-admin-primary">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Duyệt đơn thuốc
+    </a>
+  </div>
+</div>
 
-        fetch('<?= BASE_URL ?>api/doctor_action.php', {
-            method: 'POST',
-            body: formData
-        })
-        .then(res => res.json())
-        .then(data => {
-            if(data.success && actionType === 'accept') {
-                window.location.href = '<?= BASE_URL ?>consult?id=' + data.conversation_id;
-            } else if(actionType === 'reject') {
-                const el = document.getElementById('req-item-' + reqId);
-                if(el) el.style.display = 'none';
-            } else {
-                alert(data.error || "Yêu cầu đã bị hủy hoặc được bác sĩ khác thụ lý.");
-                const el = document.getElementById('req-item-' + reqId);
-                if(el) el.style.display = 'none';
-            }
-        });
-    }
+<div class="workflow-grid">
+
+  <!-- Consultation queue -->
+  <div class="admin-card" style="margin-bottom:0;">
+    <div class="admin-card-header">
+      <div class="admin-card-title">
+        <div class="admin-card-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        Yêu cầu tư vấn đang chờ
+        <?php if (!empty($pendingRequests)): ?>
+          <span class="sidebar-nav-badge"><?= count($pendingRequests) ?></span>
+        <?php endif; ?>
+      </div>
+    </div>
+    <div class="admin-card-body p-0">
+      <?php if (!empty($pendingRequests)): ?>
+        <?php foreach ($pendingRequests as $req): ?>
+          <div class="consult-card" id="req-item-<?= $req['id'] ?>">
+            <div class="consult-avatar"><?= mb_strtoupper(mb_substr($req['customer_name'], 0, 1, 'UTF-8'), 'UTF-8') ?></div>
+            <div class="consult-meta">
+              <div class="consult-name"><?= htmlspecialchars($req['customer_name']) ?></div>
+              <div class="consult-time"><?= date('H:i — d/m', strtotime($req['created_at'])) ?></div>
+            </div>
+            <div class="consult-actions">
+              <button class="btn-admin btn-admin-primary btn-admin-sm" onclick="respondRequest('accept', <?= $req['id'] ?>)">Chấp nhận</button>
+              <button class="btn-admin btn-admin-ghost btn-admin-sm" onclick="respondRequest('reject', <?= $req['id'] ?>)">Từ chối</button>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      <?php else: ?>
+        <div class="table-empty">
+          <svg class="table-empty-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <div class="table-empty-text">Không có yêu cầu tư vấn nào</div>
+          <div class="table-empty-sub">Hệ thống sẽ tự động cập nhật khi có khách hàng mới.</div>
+        </div>
+      <?php endif; ?>
+    </div>
+  </div>
+
+  <!-- Quick links & Inventory alerts -->
+  <div style="display:flex;flex-direction:column;gap:14px;">
+
+    <!-- Last active session -->
+    <?php if ($lastConvo): ?>
+    <div class="admin-card" style="margin-bottom:0;border-left:3px solid var(--primary);">
+      <div class="admin-card-body" style="display:flex;align-items:center;gap:14px;">
+        <div style="width:36px;height:36px;border-radius:var(--radius-md);background:var(--primary-light);display:flex;align-items:center;justify-content:center;color:var(--primary);flex-shrink:0;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.1a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.64 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l.81-.81a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:12px;color:var(--text-muted);">Phiên tư vấn gần nhất</div>
+          <div style="font-size:13.5px;font-weight:600;color:var(--text-primary);"><?= htmlspecialchars($lastConvo['customer_name']) ?></div>
+        </div>
+        <a href="<?= BASE_URL ?>consult?id=<?= $lastConvo['id'] ?>" class="btn-admin btn-admin-secondary btn-admin-sm">Tiếp tục →</a>
+      </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Quick navigate -->
+    <div class="admin-card" style="margin-bottom:0;">
+      <div class="admin-card-header"><div class="admin-card-title">Thao tác nhanh</div></div>
+      <div class="admin-card-body" style="display:flex;flex-direction:column;gap:8px;padding:12px 16px;">
+        <a href="<?= BASE_URL ?>doctor/prescriptions" class="btn-admin btn-admin-secondary" style="justify-content:flex-start;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Danh sách đơn thuốc chờ duyệt
+        </a>
+        <a href="<?= BASE_URL ?>admin/order" class="btn-admin btn-admin-secondary" style="justify-content:flex-start;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Xử lý đơn hàng
+        </a>
+        <a href="<?= BASE_URL ?>admin/inventory" class="btn-admin btn-admin-secondary" style="justify-content:flex-start;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          Kiểm tra tồn kho
+        </a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Guidance card -->
+<div class="admin-card">
+  <div class="admin-card-header">
+    <div class="admin-card-title">
+      <div class="admin-card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      Hướng dẫn tư vấn
+    </div>
+  </div>
+  <div class="admin-card-body">
+    <p style="color:var(--text-muted);font-size:13px;line-height:1.7;margin:0;">
+      Hệ thống Load Balancer đang tự động phân luồng khách hàng vào hàng đợi. Vui lòng giữ trình duyệt mở.
+      Khi có bệnh nhân cần tư vấn WebRTC, hệ thống sẽ hiển thị thông báo chấp nhận ngay bên trên.
+    </p>
+  </div>
+</div>
+
+<script>
+function respondRequest(actionType, reqId) {
+  const formData = new URLSearchParams();
+  formData.append('request_id', reqId);
+  formData.append('action', actionType);
+
+  fetch('<?= BASE_URL ?>api/doctor_action.php', { method: 'POST', body: formData })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success && actionType === 'accept') {
+        window.location.href = '<?= BASE_URL ?>consult?id=' + data.conversation_id;
+      } else {
+        const el = document.getElementById('req-item-' + reqId);
+        if (el) el.style.opacity = '0.4';
+        setTimeout(() => el?.remove(), 400);
+      }
+    });
+}
 </script>
 
-<?php 
-// Include doctor alert helper for Pusher notifications
-include __DIR__ . '/../layout/doctor_alert.php'; 
-?>
-<?php include __DIR__ . '/../layout/footer.php'; ?>
-
+<?php include __DIR__ . '/../layout/doctor_alert.php'; ?>
+<?php include __DIR__ . '/../layout/admin_footer.php'; ?>

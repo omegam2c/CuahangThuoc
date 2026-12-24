@@ -17,10 +17,16 @@ class PrescriptionController extends BaseController {
                 return;
             }
             
+            if ($_SESSION['role_id'] != 4) {
+                $_SESSION['error_message'] = "Tài khoản quản trị không thể gửi đơn thuốc.";
+                $this->redirect(BASE_URL);
+                return;
+            }
+            
             $note = trim($_POST['note'] ?? '');
             
             // Xử lý file ảnh
-            $uploadDir = __DIR__ . '/../../app/storage/prescriptions/';
+            $uploadDir = __DIR__ . '/../../storage/prescriptions/';
             if (!is_dir($uploadDir)) {
                 mkdir($uploadDir, 0700, true); // Giới hạn quyền truy cập thư mục
             }
@@ -133,7 +139,7 @@ class PrescriptionController extends BaseController {
             exit('Loại file không được phép truy cập');
         }
         
-        $uploadDir = realpath(__DIR__ . '/../../app/storage/prescriptions/');
+        $uploadDir = realpath(__DIR__ . '/../../storage/prescriptions/');
         $filepath = $uploadDir . DIRECTORY_SEPARATOR . $filename;
         
         // Kiểm tra xem file có thực sự nằm trong thư mục cho phép không (Path Traversal check)

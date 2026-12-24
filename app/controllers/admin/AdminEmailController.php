@@ -6,7 +6,7 @@ require_once __DIR__ . '/../../Models/BaseModel.php';
 class AdminEmailController extends BaseController {
     
     public function __construct() {
-        if (!isset($_SESSION['role_id']) || $_SESSION['role_id'] != 1) { // Tech Admin only
+        if (!isset($_SESSION['role_id']) || !in_array($_SESSION['role_id'], [1, 3])) { // Admin and Store Owner
             $this->redirect(BASE_URL . 'auth/login');
         }
     }
@@ -21,6 +21,13 @@ class AdminEmailController extends BaseController {
         $where = ["1=1"];
         $params = [];
         
+        // RBAC filtering
+        if ($_SESSION['role_id'] == 3) {
+            // Store Owner only sees order-related emails
+            $where[] = "type != 'password_reset'";
+        }
+        // Admin (role_id == 1) sees ALL emails, no restriction.
+
         if ($q !== '') {
             $where[] = "(recipient_email LIKE :q OR subject LIKE :q OR order_id = :qid)";
             $params['q'] = "%$q%";

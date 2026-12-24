@@ -28,7 +28,9 @@ class AdminOrderController extends BaseController {
      * Danh sách tất cả đơn hàng
      */
     public function index() {
-        $this->checkPermission('process_orders'); // Ref point 🔴 - Permission System
+        if (!$this->hasPermission('process_orders') && !$this->hasPermission('view_orders')) {
+            $this->denyAccess();
+        } // Ref point 🔴 - Permission System
         
         $db = (new BaseModel())->db;
         
@@ -78,7 +80,9 @@ class AdminOrderController extends BaseController {
      * Chi tiết đơn hàng
      */
     public function detail() {
-        $this->checkPermission('process_orders');
+        if (!$this->hasPermission('process_orders') && !$this->hasPermission('view_orders')) {
+            $this->denyAccess();
+        }
         
         $id = $_GET['id'] ?? 0;
         $db = (new BaseModel())->db;
@@ -120,9 +124,7 @@ class AdminOrderController extends BaseController {
             $orderId = $_POST['order_id'];
             $status = $_POST['status'];
 
-            if ($_SESSION['role_id'] != 2) {
-                $this->checkPermission('process_orders');
-            }
+            $this->checkPermission('process_orders');
 
             
             $db = (new BaseModel())->db;
@@ -173,9 +175,7 @@ class AdminOrderController extends BaseController {
             $orderId = $_POST['order_id'];
             $reason = $_POST['cancel_reason'] ?? 'Không rõ lý do';
 
-            if ($_SESSION['role_id'] != 2) {
-                $this->checkPermission('process_orders');
-            }
+            $this->checkPermission('process_orders');
             
 
             $db = (new BaseModel())->db;

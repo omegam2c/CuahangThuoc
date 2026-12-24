@@ -126,7 +126,7 @@
             Swal.fire({
                 icon: 'success',
                 title: 'Thành công',
-                text: '<?= addslashes(htmlspecialchars($_SESSION['success_message'])) ?>',
+                text: '<?= addslashes($_SESSION['success_message']) ?>',
                 timer: 2500,
                 showConfirmButton: false
             });
@@ -137,7 +137,7 @@
             Swal.fire({
                 icon: 'error',
                 title: 'Có lỗi xảy ra',
-                text: '<?= addslashes(htmlspecialchars($_SESSION['error_message'])) ?>',
+                text: '<?= addslashes($_SESSION['error_message']) ?>',
                 confirmButtonText: 'Đóng'
             });
             <?php unset($_SESSION['error_message']); ?>

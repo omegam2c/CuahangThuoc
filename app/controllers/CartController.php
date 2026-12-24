@@ -10,14 +10,27 @@ class CartController extends BaseController {
     
     public function __construct() {
         parent::__construct();
+        $this->preventAdminAccessToFrontend();
         $this->cartModel = new CartModel();
         $this->productModel = new ProductModel();
+    }
+    
+    private function checkCustomerOnly() {
+        if (isset($_SESSION['role_id']) && $_SESSION['role_id'] != 4) {
+            return false;
+        }
+        return true;
     }
     
     /**
      * Xem giỏ hàng
      */
     public function index() {
+        if (!$this->checkCustomerOnly()) {
+            $_SESSION['error_message'] = 'Tài khoản quản trị không thể sử dụng giỏ hàng.';
+            $this->redirect(BASE_URL);
+        }
+
         $cartItems = [];
         $total = 0;
         $interactions = [];
@@ -57,6 +70,11 @@ class CartController extends BaseController {
      * Thêm vào giỏ (Normal POST)
      */
     public function add() {
+        if (!$this->checkCustomerOnly()) {
+            $_SESSION['error_message'] = 'Tài khoản quản trị không thể mua hàng.';
+            $this->redirect(BASE_URL);
+        }
+
         $productId = $_POST['product_id'] ?? null;
         $qty = (int)($_POST['quantity'] ?? 1);
         
@@ -91,6 +109,9 @@ class CartController extends BaseController {
      */
     public function addAjax() {
         $this->validateCsrf();
+        if (!$this->checkCustomerOnly()) {
+            $this->json(['success' => false, 'message' => 'Tài khoản quản trị không thể mua hàng.']);
+        }
         $input = json_decode(file_get_contents('php://input'), true);
         $productId = $input['product_id'] ?? $_POST['product_id'] ?? null;
         $qty = (int)($input['quantity'] ?? $_POST['quantity'] ?? 1);
@@ -150,6 +171,9 @@ class CartController extends BaseController {
      */
     public function updateAjax() {
         $this->validateCsrf();
+        if (!$this->checkCustomerOnly()) {
+            $this->json(['success' => false]);
+        }
         $input = json_decode(file_get_contents('php://input'), true);
         $productId = $input['product_id'] ?? null;
         $qty = (int)($input['quantity'] ?? 1);
@@ -193,6 +217,9 @@ class CartController extends BaseController {
      */
     public function removeAjax() {
         $this->validateCsrf();
+        if (!$this->checkCustomerOnly()) {
+            $this->json(['success' => false]);
+        }
         $input = json_decode(file_get_contents('php://input'), true);
         $productId = $input['product_id'] ?? null;
         

@@ -598,33 +598,44 @@ INSERT INTO roles (role_name, description) VALUES
 ('Chủ cửa hàng', 'Chủ cửa hàng - quản lý doanh thu, nhân sự và nhập hàng'),
 ('Khách hàng', 'Khách hàng - mua hàng trực tuyến');
 
--- 10.2 Quyền (Permissions)
+-- 10.2 Quyền (Permissions) — 13 quyền
 INSERT INTO permissions (permission_name, description) VALUES
-('view_business_stats', 'Xem báo cáo doanh thu, lợi nhuận'),
-('manage_inventory', 'Quản lý nhập kho, lô hàng, nhà cung cấp'),
-('manage_pharmacists', 'Quản lý tài khoản dược sĩ'),
-('manage_prices_vouchers', 'Quản lý giá bán và mã giảm giá'),
+('view_business_stats',   'Xem báo cáo doanh thu, lợi nhuận'),
+('manage_inventory',      'Quản lý nhập kho, lô hàng, nhà cung cấp'),
+('manage_pharmacists',    'Quản lý tài khoản dược sĩ'),
+('manage_prices_vouchers','Quản lý giá bán và mã giảm giá'),
 ('approve_prescriptions', 'Duyệt chuyên môn đơn thuốc'),
-('process_orders', 'Tiếp nhận và xử lý đơn hàng'),
-('system_config', 'Cấu hình hệ thống (SMTP, API)'),
-('view_audit_logs', 'Xem nhật ký hệ thống và bảo mật'),
-('manage_categories', 'Quản lý danh mục và thông số thuốc'),
-('view_inventory', 'Xem tồn kho và lô hàng'),
-('manage_chatbot', 'Cấu hình Trợ lý AI Gemini');
+('process_orders',        'Tiếp nhận và xử lý đơn hàng'),
+('system_config',         'Cấu hình hệ thống (SMTP, API)'),
+('view_audit_logs',       'Xem nhật ký hệ thống và bảo mật'),
+('manage_categories',     'Quản lý danh mục và thông số thuốc'),
+('view_inventory',        'Xem tồn kho và lô hàng'),
+('manage_chatbot',        'Cấu hình Trợ lý AI Gemini'),
+('manage_emails',         'Quản lý và theo dõi nhật ký gửi email hệ thống'),
+('view_orders',           'Chỉ xem danh sách và chi tiết đơn hàng');
 
 -- Phân quyền cho Chủ cửa hàng (Role 3)
-INSERT INTO role_permissions (role_id, permission_id) 
-SELECT 3, permission_id FROM permissions 
-WHERE permission_name IN ('view_business_stats', 'manage_inventory', 'manage_pharmacists', 'manage_prices_vouchers', 'process_orders', 'manage_chatbot', 'view_audit_logs');
+-- Quản lý nghiệp vụ kinh doanh. Không có: view_audit_logs (chỉ Admin xem nhật ký hệ thống)
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT 3, permission_id FROM permissions
+WHERE permission_name IN (
+    'view_business_stats',
+    'manage_inventory',
+    'manage_pharmacists',
+    'manage_prices_vouchers',
+    'view_orders',
+    'manage_categories',
+    'view_inventory'
+);
 
 -- Phân quyền cho Dược sĩ (Role 2)
 INSERT INTO role_permissions (role_id, permission_id)
-SELECT 2, permission_id FROM permissions 
+SELECT 2, permission_id FROM permissions
 WHERE permission_name IN ('approve_prescriptions', 'process_orders', 'view_inventory');
 
--- Phân quyền cho Admin (Role 1) - Toàn quyền hệ thống
+-- Phân quyền cho Admin (Role 1) - Toàn quyền hệ thống, ngoại trừ manage_categories (dành cho Chủ cửa hàng)
 INSERT INTO role_permissions (role_id, permission_id)
-SELECT 1, permission_id FROM permissions;
+SELECT 1, permission_id FROM permissions WHERE permission_name != 'manage_categories';
 
 -- 10.3 Người dùng (Tất cả mật khẩu: "Check@123")
 REPLACE INTO users (user_id, role_id, username, password_hash, full_name, email, phone, address) VALUES

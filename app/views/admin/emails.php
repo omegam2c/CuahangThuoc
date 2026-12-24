@@ -1,93 +1,129 @@
-<?php include __DIR__ . '/../layout/header.php'; ?>
+<?php include __DIR__ . '/../layout/admin_header.php'; ?>
 
-<div class="container section animate-fade-up">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
-        <h1 class="section-title">Quản lý Email Hệ thống</h1>
-        <div style="display: flex; gap: 10px;">
-            <a href="<?= BASE_URL ?>admin/dashboard" class="btn" style="background: var(--blue); color: white;">📊 Thống kê</a>
-            <a href="<?= BASE_URL ?>admin/order" class="btn" style="border: 1px solid #666; color: #333; background: #fff;">🧾 Đơn hàng</a>
+    <!-- Page Header -->
+    <div class="admin-page-header">
+        <div>
+            <h1 class="admin-page-title"><i class="fas fa-mail-bulk" style="color: var(--admin-accent); margin-right: 8px;"></i>Quản lý Email Hệ thống</h1>
+            <p class="admin-page-desc">Kiểm tra và theo dõi trạng thái gửi email từ hệ thống</p>
+        </div>
+        <div class="admin-page-actions">
+            <a href="<?= BASE_URL ?>admin/dashboard" class="btn-admin btn-admin-secondary">
+                <i class="fas fa-chart-pie"></i> Thống kê
+            </a>
+            <a href="<?= BASE_URL ?>admin/order" class="btn-admin btn-admin-secondary">
+                <i class="fas fa-clipboard-list"></i> Đơn hàng
+            </a>
         </div>
     </div>
 
     <!-- Bộ lọc -->
-    <div class="glass-card" style="padding: 20px; margin-bottom: 20px;">
-        <form action="<?= BASE_URL ?>admin/emails" method="GET" style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 15px;">
-            <input type="text" name="q" placeholder="Tìm kiếm Email, Tiêu đề hoặc Mã ĐH..." class="form-control" value="<?= htmlspecialchars($q ?? '') ?>">
-            
-            <select name="type" class="form-control">
-                <option value="">Tất cả loại Mail</option>
-                <option value="order_confirmation" <?= ($type ?? '') == 'order_confirmation' ? 'selected' : '' ?>>Xác nhận đơn hàng</option>
-                <option value="order_completed" <?= ($type ?? '') == 'order_completed' ? 'selected' : '' ?>>Đơn hàng hoàn thành</option>
-                <option value="payment_success" <?= ($type ?? '') == 'payment_success' ? 'selected' : '' ?>>Thanh toán thành công</option>
-            </select>
+    <div class="admin-card" style="margin-bottom: 20px;">
+        <div class="admin-card-body">
+            <form action="<?= BASE_URL ?>admin/emails" method="GET">
+                <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;">
+                    <div style="flex: 2; min-width: 200px;">
+                        <label class="admin-label"><i class="fas fa-search" style="margin-right: 5px; color: var(--admin-muted);"></i>Tìm kiếm</label>
+                        <input type="text" name="q" placeholder="Tìm Email, Tiêu đề hoặc Mã ĐH..." class="admin-input" value="<?= htmlspecialchars($q ?? '') ?>">
+                    </div>
+                    
+                    <div style="flex: 1; min-width: 160px;">
+                        <label class="admin-label">Loại Mail</label>
+                        <select name="type" class="admin-select">
+                            <option value="">Tất cả loại</option>
+                            <option value="order_confirmation" <?= ($type ?? '') == 'order_confirmation' ? 'selected' : '' ?>>Xác nhận đơn hàng</option>
+                            <option value="order_completed" <?= ($type ?? '') == 'order_completed' ? 'selected' : '' ?>>Đơn hàng hoàn thành</option>
+                            <option value="payment_success" <?= ($type ?? '') == 'payment_success' ? 'selected' : '' ?>>Thanh toán thành công</option>
+                        </select>
+                    </div>
 
-            <select name="status" class="form-control">
-                <option value="">Tất cả trạng thái</option>
-                <option value="sent" <?= ($status ?? '') == 'sent' ? 'selected' : '' ?>>Đã gửi</option>
-                <option value="failed" <?= ($status ?? '') == 'failed' ? 'selected' : '' ?>>Gửi lỗi</option>
-                <option value="opened" <?= ($status ?? '') == 'opened' ? 'selected' : '' ?>>Đã đọc</option>
-            </select>
+                    <div style="flex: 1; min-width: 150px;">
+                        <label class="admin-label">Trạng thái</label>
+                        <select name="status" class="admin-select">
+                            <option value="">Tất cả</option>
+                            <option value="sent" <?= ($status ?? '') == 'sent' ? 'selected' : '' ?>>Đã gửi</option>
+                            <option value="failed" <?= ($status ?? '') == 'failed' ? 'selected' : '' ?>>Gửi lỗi</option>
+                            <option value="opened" <?= ($status ?? '') == 'opened' ? 'selected' : '' ?>>Đã đọc</option>
+                        </select>
+                    </div>
 
-            <button type="submit" class="btn btn-primary">Lọc dữ liệu</button>
-        </form>
+                    <div>
+                        <button type="submit" class="btn-admin btn-admin-primary" style="height: 40px; margin-top: 2px;">
+                            <i class="fas fa-filter"></i> Lọc
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
     </div>
 
     <!-- Bảng nhật ký Email -->
-    <div class="glass-card" style="padding: 20px; overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
-            <thead>
-                <tr style="text-align: left; border-bottom: 2px solid var(--border);">
-                    <th style="padding: 12px;">ID</th>
-                    <th style="padding: 12px;">Người nhận</th>
-                    <th style="padding: 12px;">Tiêu đề</th>
-                    <th style="padding: 12px;">Loại</th>
-                    <th style="padding: 12px;">Trạng thái</th>
-                    <th style="padding: 12px;">Thời gian</th>
-                    <th style="padding: 12px;">Mã ĐH</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($logs as $log): ?>
-                <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 12px; color: #888;">#<?= $log['id'] ?></td>
-                    <td style="padding: 12px;">
-                        <strong><?= htmlspecialchars($log['recipient_email']) ?></strong>
-                    </td>
-                    <td style="padding: 12px;"><?= htmlspecialchars($log['subject']) ?></td>
-                    <td style="padding: 12px;">
-                        <span style="font-size: 0.8rem; padding: 2px 6px; background: #f0f0f0; border-radius: 4px;">
-                            <?= $log['type'] ?>
-                        </span>
-                    </td>
-                    <td style="padding: 12px;">
-                        <?php if ($log['status'] == 'sent'): ?>
-                            <span style="color: var(--blue); font-weight: bold;">📩 Đã gửi</span>
-                        <?php elseif ($log['status'] == 'opened'): ?>
-                            <span style="color: var(--green); font-weight: bold;">👁️ Đã đọc</span>
-                        <?php else: ?>
-                            <span style="color: var(--red); font-weight: bold;" title="<?= htmlspecialchars($log['error_message']) ?>">❌ Lỗi</span>
-                        <?php endif; ?>
-                    </td>
-                    <td style="padding: 12px; color: #666; font-size: 0.85rem;">
-                        <?= date('d/m/Y H:i:s', strtotime($log['sent_at'])) ?>
-                    </td>
-                    <td style="padding: 12px;">
-                        <?php if ($log['order_id']): ?>
-                            <a href="<?= BASE_URL ?>admin/order/detail?id=<?= $log['order_id'] ?>" style="color: var(--blue); font-weight: bold;">#<?= $log['order_id'] ?></a>
-                        <?php else: ?>
-                            -
-                        <?php endif; ?>
-                    </td>
-                </tr>
-                <?php endforeach; ?>
-                <?php if (empty($logs)): ?>
-                <tr>
-                    <td colspan="7" style="padding: 40px; text-align: center; color: #999;">Không tìm thấy nhật ký email nào.</td>
-                </tr>
-                <?php endif; ?>
-            </tbody>
-        </table>
+    <div class="admin-card">
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th>Người nhận</th>
+                        <th>Tiêu đề</th>
+                        <th>Loại</th>
+                        <th>Trạng thái</th>
+                        <th>Thời gian</th>
+                        <th style="text-align: center;">Mã ĐH</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($logs)): ?>
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 40px; color: var(--admin-muted);">
+                                <i class="fas fa-inbox" style="font-size: 2rem; margin-bottom: 10px; display: block; opacity: 0.4;"></i>
+                                Không tìm thấy nhật ký email nào.
+                            </td>
+                        </tr>
+                    <?php else: ?>
+                        <?php foreach ($logs as $log): ?>
+                        <tr>
+                            <td><span style="font-weight: 700; color: var(--admin-muted); font-size: .8rem;">#<?= $log['id'] ?></span></td>
+                            <td>
+                                <strong style="color: var(--admin-text);"><?= htmlspecialchars($log['recipient_email']) ?></strong>
+                            </td>
+                            <td>
+                                <span style="font-size: .9rem;"><?= htmlspecialchars($log['subject']) ?></span>
+                            </td>
+                            <td>
+                                <span class="badge badge-secondary" style="font-size: .75rem; text-transform: none;">
+                                    <?= htmlspecialchars($log['type']) ?>
+                                </span>
+                            </td>
+                            <td>
+                                <?php if ($log['status'] == 'sent'): ?>
+                                    <span class="badge badge-info"><i class="fas fa-paper-plane" style="margin-right: 4px;"></i>Đã gửi</span>
+                                <?php elseif ($log['status'] == 'opened'): ?>
+                                    <span class="badge badge-success"><i class="fas fa-eye" style="margin-right: 4px;"></i>Đã đọc</span>
+                                <?php else: ?>
+                                    <span class="badge badge-danger" title="<?= htmlspecialchars($log['error_message']) ?>">
+                                        <i class="fas fa-exclamation-triangle" style="margin-right: 4px;"></i>Lỗi
+                                    </span>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <div style="font-size: .82rem;"><?= date('d/m/Y', strtotime($log['sent_at'])) ?></div>
+                                <div style="font-size: .72rem; color: var(--admin-muted);"><?= date('H:i:s', strtotime($log['sent_at'])) ?></div>
+                            </td>
+                            <td style="text-align: center;">
+                                <?php if ($log['order_id']): ?>
+                                    <a href="<?= BASE_URL ?>admin/order/detail?id=<?= $log['order_id'] ?>" style="font-weight: 700; color: var(--admin-accent); text-decoration: none;">
+                                        #<?= $log['order_id'] ?>
+                                    </a>
+                                <?php else: ?>
+                                    <span style="color: var(--admin-muted);">—</span>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
     </div>
-</div>
 
-<?php include __DIR__ . '/../layout/footer.php'; ?>
+<?php include __DIR__ . '/../layout/admin_footer.php'; ?>

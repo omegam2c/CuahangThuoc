@@ -1,0 +1,8 @@
+{
+    "site_name": "Nhà thuốc 1985",
+    "email": "admin@1985.com",
+    "maintenance_mode": false,
+    "disable_checkout": false,
+    "disable_registration": false,
+    "maintenance_message": "Hệ thống đang được bảo trì nâng cấp. Vui lòng quay lại sau."
+}

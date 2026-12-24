@@ -1,329 +1,467 @@
-<?php include __DIR__ . '/../layout/header.php'; ?>
-
 <?php
-// Chuẩn bị dữ liệu biểu đồ (JSON cho Chart.js)
-$revenueLabels   = json_encode(array_column($revenueChartData, 'month'));
-$revenueValues   = json_encode(array_column($revenueChartData, 'revenue'));      
-$completedValues = json_encode(array_column($revenueChartData, 'completed'));    
+include __DIR__ . '/../layout/admin_header.php';
 
-$statusValues = json_encode([
-    $orderStatusData['completed']   ?? 0,
-    $orderStatusData['processing']  ?? 0,
-    $orderStatusData['pending']     ?? 0,
-    $orderStatusData['cancelled']   ?? 0,
-]);
+$roleId = (int)($_SESSION['role_id'] ?? 0);
 
-$weekLabels    = json_encode(array_column($weeklyNewUsers, 'week'));
-$weeklyValues  = json_encode(array_column($weeklyNewUsers, 'count'));
-
-$catLabels = json_encode(array_column($topCategories, 'name'));
-$catValues = json_encode(array_column($topCategories, 'sales'));
-
+// ---- Helpers ----
 function statusBadge(string $status): string {
     $map = [
-        'pending'    => ['cls' => 'badge-pending',    'label' => 'Chờ xác nhận'],
-        'confirmed'  => ['cls' => 'badge-processing', 'label' => 'Đã xác nhận'],
-        'preparing'  => ['cls' => 'badge-processing', 'label' => 'Đang chuẩn bị'],
-        'shipping'   => ['cls' => 'badge-processing', 'label' => 'Đang giao hàng'],
-        'completed'  => ['cls' => 'badge-completed',  'label' => 'Hoàn thành'],
-        'cancelled'  => ['cls' => 'badge-cancelled',  'label' => 'Đã huỷ'],
+        'pending'   => ['badge-warning', 'Chờ xác nhận'],
+        'confirmed' => ['badge-info',    'Đã xác nhận'],
+        'preparing' => ['badge-info',    'Đang chuẩn bị'],
+        'shipping'  => ['badge-info',    'Đang giao'],
+        'completed' => ['badge-success', 'Hoàn thành'],
+        'cancelled' => ['badge-danger',  'Đã huỷ'],
     ];
-    $s = $map[$status] ?? ['cls' => 'badge-pending', 'label' => ucfirst($status)];
-    return '<span class="badge ' . $s['cls'] . '">' . $s['label'] . '</span>';
+    [$cls, $label] = $map[$status] ?? ['badge-secondary', ucfirst($status)];
+    return '<span class="badge ' . $cls . '"><span class="badge-dot"></span>' . $label . '</span>';
+}
+
+function fmtMoney(float $v): string {
+    if ($v >= 1_000_000) return number_format($v / 1_000_000, 1) . 'M';
+    if ($v >= 1_000)     return number_format($v / 1_000, 0) . 'K';
+    return number_format($v);
+}
+
+// ---- JSON for charts ----
+$chartRevLabels  = json_encode(array_column($revenueChartData, 'month'));
+$chartRevValues  = json_encode(array_column($revenueChartData, 'revenue'));
+$chartCntValues  = json_encode(array_column($revenueChartData, 'completed'));
+$chartStatus     = json_encode(array_values($orderStatusData));
+
+if ($roleId === 3) {
+    $chartCatLabels = json_encode(array_column($topCategories ?? [], 'name'));
+    $chartCatValues = json_encode(array_column($topCategories ?? [], 'sales'));
+    $chartUserLabels = json_encode(array_column($weeklyNewUsers ?? [], 'week'));
+    $chartUserValues = json_encode(array_column($weeklyNewUsers ?? [], 'count'));
 }
 ?>
 
 <style>
-  /* ---- Chart cards ---- */
-  .charts-row  { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; margin-top: 30px; margin-bottom: 20px; }
-  .charts-row2 { display: grid; grid-template-columns: 1fr 1fr;   gap: 20px; margin-bottom: 20px; }
-  .chart-card {
-    background: var(--glass-bg, #fff);
-    border: 1px solid var(--border, rgba(0,0,0,0.1));
-    border-radius: 12px;
-    padding: 18px 20px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-  }
-  .chart-card h2  { font-size: 1.1rem; font-weight: 500; color: var(--text-main, #1a1a1a); margin-bottom: 4px; }
-  .chart-sub      { font-size: 0.85rem; color: var(--text-muted, #888); margin-bottom: 14px; }
-  .chart-legend   { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; font-size: 0.85rem; color: var(--text-muted, #888); }
-  .chart-legend span { display: flex; align-items: center; gap: 5px; }
-  .legend-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+/* ---- Stat card color variants ---- */
+.stat-icon.green  { background: #f0fdf4; color: #16a34a; }
+.stat-icon.amber  { background: #fffbeb; color: #d97706; }
+.stat-icon.blue   { background: #eff6ff; color: #2563eb; }
+.stat-icon.red    { background: #fef2f2; color: #dc2626; }
+.stat-icon.violet { background: #f5f3ff; color: #7c3aed; }
+.stat-icon.slate  { background: #f8fafc; color: #475569; }
 
-  /* ---- Orders table ---- */
-  .orders-card {
-    background: var(--glass-bg, #fff);
-    border: 1px solid var(--border, rgba(0,0,0,0.1));
-    border-radius: 12px;
-    padding: 18px 20px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-    margin-bottom: 30px;
-  }
-  .orders-card h2 { font-size: 1.1rem; font-weight: 500; margin-bottom: 16px; }
-  .orders-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-  .orders-table th {
-    text-align: left; font-weight: 500; color: var(--text-muted, #888);
-    padding: 0 12px 10px 0; font-size: 0.8rem; letter-spacing: 0.05em;
-    border-bottom: 1px solid var(--border, rgba(0,0,0,0.08));
-  }
-  .orders-table td {
-    padding: 12px 12px 12px 0;
-    border-bottom: 1px solid var(--border, rgba(0,0,0,0.06));
-    vertical-align: middle;
-  }
-  .orders-table tr:last-child td { border-bottom: none; }
-  .order-id { font-weight: 500; color: var(--green, #1D9E75); }
+/* ---- Recent orders table action ---- */
+.order-link { font-weight: 600; color: var(--primary); text-decoration: none; font-size: 12.5px; }
+.order-link:hover { text-decoration: underline; }
 
-  /* ---- Badges ---- */
-  .badge            { display: inline-block; font-size: 0.75rem; padding: 3px 10px; border-radius: 100px; font-weight: 500; }
-  .badge-completed  { background: #EAF3DE; color: #3B6D11; }
-  .badge-pending    { background: #FAEEDA; color: #854F0B; }
-  .badge-cancelled  { background: #FCEBEB; color: #A32D2D; }
-  .badge-processing { background: #E6F1FB; color: #185FA5; }
+/* ---- Best seller bar ---- */
+.bsell-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border-muted); }
+.bsell-row:last-child { border-bottom: none; }
+.bsell-rank { width: 20px; height: 20px; border-radius: 50%; background: var(--bg-page); border: 1px solid var(--border-soft); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; color: var(--text-muted); flex-shrink: 0; }
+.bsell-rank.top { background: var(--primary-light); border-color: rgba(0,144,74,.2); color: var(--primary); }
+.bsell-name { flex: 1; font-size: 12.5px; font-weight: 500; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bsell-val  { font-size: 12px; font-weight: 700; color: var(--text-primary); flex-shrink: 0; }
+.bsell-bar-wrap { width: 60px; height: 4px; background: var(--border-soft); border-radius: 2px; flex-shrink: 0; }
+.bsell-bar  { height: 4px; background: var(--primary); border-radius: 2px; }
 </style>
 
-<div class="container section animate-fade-up">
-    <h1 class="section-title">Bảng điều khiển Quản trị</h1>
-    
-    <!-- Thống kê nhanh -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 30px;">
-        <div class="glass-card" style="padding: 20px; text-align: center; border-bottom: 4px solid var(--blue);">
-            <div style="font-size: 2rem; color: var(--blue);">📦</div>
-            <h3 style="margin: 10px 0; font-size: 1rem; color: var(--text-muted);">Tổng sản phẩm</h3>
-            <p style="font-size: 1.8rem; font-weight: bold; color: var(--text-main);"><?= number_format($stats['products']) ?></p>
-        </div>
-        
-        <div class="glass-card" style="padding: 20px; text-align: center; border-bottom: 4px solid #BA7517;">
-            <div style="font-size: 2rem; color: #BA7517;">🛒</div>
-            <h3 style="margin: 10px 0; font-size: 1rem; color: var(--text-muted);">Đơn hàng hôm nay</h3>
-            <p style="font-size: 1.8rem; font-weight: bold; color: var(--text-main);"><?= number_format($stats['todayOrders']) ?></p>
-        </div>
-        
-        <div class="glass-card" style="padding: 20px; text-align: center; border-bottom: 4px solid var(--green);">
-            <div style="font-size: 2rem; color: var(--green);">💰</div>
-            <h3 style="margin: 10px 0; font-size: 1rem; color: var(--text-muted);">Doanh thu tháng</h3>
-            <p style="font-size: 1.8rem; font-weight: bold; color: var(--text-main);"><?= number_format($stats['monthlyRevenue'] / 1000000, 1) ?>M₫</p>
-        </div>
-        
-        <div class="glass-card" style="padding: 20px; text-align: center; border-bottom: 4px solid var(--red);">
-            <div style="font-size: 2rem; color: var(--red);">⚠️</div>
-            <h3 style="margin: 10px 0; font-size: 1rem; color: var(--text-muted);">Lô sắp/đã hết hạn</h3>
-            <p style="font-size: 1.8rem; font-weight: bold; color: var(--red);"><?= number_format($stats['expired']) ?></p>
-        </div>
+<?php if ($roleId === 3): /* ========== OWNER BUSINESS DASHBOARD ========== */ ?>
+
+<?php
+$revTrend    = $stats['revTrend'];
+$trendUp     = $revTrend >= 0;
+?>
+
+<!-- KPI Stats -->
+<div class="admin-stats-grid" style="grid-template-columns: repeat(4,1fr);">
+
+  <!-- Doanh thu tháng -->
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Doanh thu tháng</span>
+      <div class="stat-icon green">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </div>
     </div>
-
-    <!-- Biểu đồ -->
-    <div class="charts-row">
-        <div class="chart-card">
-            <h2>Doanh thu 6 tháng gần nhất</h2>
-            <p class="chart-sub">Đơn vị: triệu đồng</p>
-            <div class="chart-legend">
-                <span><span class="legend-dot" style="background:#7F77DD;"></span>Doanh thu</span>
-                <span><span class="legend-dot" style="background:var(--green);"></span>Đơn hoàn thành</span>
-            </div>
-            <div style="position:relative;width:100%;height:250px;">
-                <canvas id="revenueChart"></canvas>
-            </div>
-        </div>
-
-        <div class="chart-card">
-            <h2>Trạng thái đơn hàng</h2>
-            <p class="chart-sub">Tháng này</p>
-            <div style="position:relative;width:100%;height:250px;">
-                <canvas id="statusChart"></canvas>
-            </div>
-            <div class="chart-legend" style="margin-top:15px;justify-content:center;">
-                <span><span class="legend-dot" style="background:#1D9E75;"></span>Hoàn thành</span>
-                <span><span class="legend-dot" style="background:#378ADD;"></span>Xử lý</span>
-                <span><span class="legend-dot" style="background:#BA7517;"></span>Chờ</span>
-                <span><span class="legend-dot" style="background:#E24B4A;"></span>Huỷ</span>
-            </div>
-        </div>
+    <div class="stat-value"><?= fmtMoney((float)$stats['monthlyRevenue']) ?><span style="font-size:14px;font-weight:500;color:var(--text-muted);margin-left:3px;">đ</span></div>
+    <div class="stat-trend <?= $trendUp ? 'up' : 'down' ?>">
+      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><?= $trendUp ? '<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>' : '<polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/>' ?></svg>
+      <?= ($trendUp ? '+' : '') . $revTrend ?>%
+      <span class="stat-trend-desc">so với tháng trước</span>
     </div>
+  </div>
 
-    <div class="charts-row2">
-        <div class="chart-card">
-            <h2>Người dùng mới theo tuần</h2>
-            <p class="chart-sub">4 tuần gần nhất</p>
-            <div class="chart-legend">
-                <span><span class="legend-dot" style="background:#378ADD;"></span>Người dùng mới</span>
-            </div>
-            <div style="position:relative;width:100%;height:200px;">
-                <canvas id="userChart"></canvas>
-            </div>
-        </div>
-
-        <div class="chart-card">
-            <h2>Top danh mục sản phẩm</h2>
-            <p class="chart-sub">Theo doanh số</p>
-            <div class="chart-legend">
-                <span><span class="legend-dot" style="background:#7F77DD;"></span>Doanh số</span>
-            </div>
-            <div style="position:relative;width:100%;height:200px;">
-                <canvas id="catChart"></canvas>
-            </div>
-        </div>
+  <!-- Đơn hàng hôm nay -->
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Đơn hàng hôm nay</span>
+      <div class="stat-icon amber">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      </div>
     </div>
-
-    <!-- Bảng đơn hàng gần đây -->
-    <div class="orders-card">
-        <h2>Đơn hàng gần đây</h2>
-        <div style="overflow-x: auto;">
-            <table class="orders-table">
-                <thead>
-                    <tr>
-                        <th>MÃ ĐƠN</th>
-                        <th>KHÁCH HÀNG</th>
-                        <th>SỐ TIỀN</th>
-                        <th>TRẠNG THÁI</th>
-                        <th>NGÀY ĐẶT</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($recentOrders as $order): ?>
-                    <tr>
-                        <td><a href="<?= BASE_URL ?>admin/order/detail?id=<?= $order['order_id'] ?>" class="order-id">#<?= htmlspecialchars($order['order_id']) ?></a></td>
-                        <td>Khách ID: <?= htmlspecialchars($order['user_id']) ?></td>
-                        <td style="font-weight: 500; color: var(--text-main);"><?= number_format($order['total_amount']) ?>đ</td>
-                        <td><?= statusBadge($order['status']) ?></td>
-                        <td class="text-muted"><?= htmlspecialchars(date('d/m/Y H:i', strtotime($order['order_date']))) ?></td>
-                    </tr>
-                    <?php endforeach; ?>
-                    <?php if (empty($recentOrders)): ?>
-                    <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">Chưa có đơn hàng nào</td></tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-        <div style="margin-top: 15px; text-align: right;">
-            <a href="<?= BASE_URL ?>admin/order" style="color: var(--blue); font-size: 0.9rem; text-decoration: none;">Xem tất cả →</a>
-        </div>
+    <div class="stat-value"><?= number_format($stats['todayOrders']) ?></div>
+    <div class="stat-trend" style="color:var(--text-muted);">
+      <span class="stat-trend-desc">đơn hàng được đặt hôm nay</span>
     </div>
+  </div>
+
+  <!-- Sản phẩm đang bán -->
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Sản phẩm đang bán</span>
+      <div class="stat-icon blue">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      </div>
+    </div>
+    <div class="stat-value"><?= number_format($totalProducts ?? 0) ?></div>
+    <div class="stat-trend" style="color:var(--text-muted);">
+      <span class="stat-trend-desc">sản phẩm đang kinh doanh</span>
+    </div>
+  </div>
+
+  <!-- Cảnh báo tồn kho -->
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Cảnh báo kho</span>
+      <div class="stat-icon red">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+    </div>
+    <div class="stat-value" style="<?= $stats['near_expiry_count'] > 0 ? 'color:var(--danger)' : '' ?>"><?= number_format($stats['near_expiry_count']) ?></div>
+    <div class="stat-trend" style="color:var(--text-muted);">
+      <span class="stat-trend-desc">lô hàng sắp/đã hết hạn</span>
+    </div>
+  </div>
 </div>
 
+<!-- Charts row -->
+<div class="charts-row">
+  <div class="chart-card">
+    <div class="chart-card-title">Doanh thu 6 tháng gần nhất</div>
+    <div class="chart-card-sub">Đơn vị: triệu đồng (M đ)</div>
+    <div class="chart-legend">
+      <span><span class="legend-dot" style="background:#00904a;"></span>Doanh thu</span>
+      <span><span class="legend-dot" style="background:#94a3b8;border-radius:50%;"></span>Đơn hoàn thành</span>
+    </div>
+    <div style="position:relative;height:230px;">
+      <canvas id="revenueChart"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-card-title">Trạng thái đơn tháng này</div>
+    <div class="chart-card-sub">Phân phối theo trạng thái</div>
+    <div style="position:relative;height:200px;">
+      <canvas id="statusChart"></canvas>
+    </div>
+    <div class="chart-legend" style="justify-content:center;margin-top:14px;">
+      <span><span class="legend-dot" style="background:#16a34a;"></span>Hoàn thành</span>
+      <span><span class="legend-dot" style="background:#3b82f6;"></span>Xử lý</span>
+      <span><span class="legend-dot" style="background:#d97706;"></span>Chờ</span>
+      <span><span class="legend-dot" style="background:#dc2626;"></span>Huỷ</span>
+    </div>
+  </div>
+</div>
+
+<div class="charts-row2">
+  <!-- Top danh mục -->
+  <div class="chart-card">
+    <div class="chart-card-title">Top danh mục bán chạy</div>
+    <div class="chart-card-sub">Theo tổng doanh số</div>
+    <div style="position:relative;height:200px;">
+      <canvas id="catChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Bestsellers -->
+  <div class="chart-card">
+    <div class="chart-card-title">Sản phẩm bán chạy nhất</div>
+    <div class="chart-card-sub">Theo lượt mua tháng này</div>
+    <?php
+    $maxSales = max(array_column($bestSellers ?? [], 'total_sold') + [1]);
+    foreach (($bestSellers ?? []) as $i => $p): ?>
+      <div class="bsell-row">
+        <div class="bsell-rank <?= $i < 3 ? 'top' : '' ?>"><?= $i + 1 ?></div>
+        <div class="bsell-name"><?= htmlspecialchars($p['product_name']) ?></div>
+        <div class="bsell-bar-wrap">
+          <div class="bsell-bar" style="width:<?= round(($p['total_sold'] / $maxSales) * 100) ?>%"></div>
+        </div>
+        <div class="bsell-val"><?= number_format($p['total_sold']) ?></div>
+      </div>
+    <?php endforeach; ?>
+    <?php if (empty($bestSellers)): ?>
+      <div class="table-empty"><div class="table-empty-text">Chưa có dữ liệu bán hàng</div></div>
+    <?php endif; ?>
+  </div>
+</div>
+
+<!-- Recent orders -->
+<div class="admin-card">
+  <div class="admin-card-header">
+    <div class="admin-card-title">
+      <div class="admin-card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </div>
+      Đơn hàng gần đây
+    </div>
+    <a href="<?= BASE_URL ?>admin/order" class="btn-admin btn-admin-secondary btn-admin-sm">Xem tất cả →</a>
+  </div>
+  <div class="admin-card-body p-0">
+    <?php include __DIR__ . '/partials/recent_orders_table.php'; ?>
+  </div>
+</div>
+
+<?php elseif ($roleId === 1): /* ========== ADMIN SYSTEM DASHBOARD ========== */ ?>
+
+<!-- System Stats -->
+<div class="admin-stats-grid" style="grid-template-columns: repeat(4,1fr);">
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Tổng tài khoản</span>
+      <div class="stat-icon violet">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </div>
+    </div>
+    <div class="stat-value"><?= number_format($totalUsers ?? 0) ?></div>
+    <div class="stat-trend" style="color:var(--text-muted);"><span class="stat-trend-desc">tài khoản trong hệ thống</span></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Tổng sản phẩm</span>
+      <div class="stat-icon green">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      </div>
+    </div>
+    <div class="stat-value"><?= number_format($totalProducts ?? 0) ?></div>
+    <div class="stat-trend" style="color:var(--text-muted);"><span class="stat-trend-desc">sản phẩm trong hệ thống</span></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Email đã gửi</span>
+      <div class="stat-icon blue">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      </div>
+    </div>
+    <div class="stat-value"><?= number_format($emailStats['sent'] ?? 0) ?></div>
+    <div class="stat-trend <?= ($emailStats['failed'] ?? 0) > 0 ? 'down' : '' ?>" style="<?= ($emailStats['failed'] ?? 0) == 0 ? 'color:var(--text-muted)' : '' ?>">
+      <?php if (($emailStats['failed'] ?? 0) > 0): ?>
+        <?= $emailStats['failed'] ?> lỗi gửi thất bại
+      <?php else: ?>
+        <span class="stat-trend-desc">tất cả gửi thành công</span>
+      <?php endif; ?>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Cảnh báo kho</span>
+      <div class="stat-icon red">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+    </div>
+    <div class="stat-value" style="<?= $stats['near_expiry_count'] > 0 ? 'color:var(--danger)' : '' ?>"><?= number_format($stats['near_expiry_count']) ?></div>
+    <div class="stat-trend" style="color:var(--text-muted);"><span class="stat-trend-desc">lô hàng cần chú ý</span></div>
+  </div>
+</div>
+
+<div class="charts-row2">
+  <!-- User distribution by role -->
+  <div class="admin-card" style="margin-bottom:0;">
+    <div class="admin-card-header">
+      <div class="admin-card-title">Phân bổ tài khoản theo vai trò</div>
+    </div>
+    <div class="admin-card-body p-0">
+      <table class="admin-table">
+        <thead><tr><th>Vai trò</th><th style="text-align:right;">Số lượng</th><th style="text-align:right;">Tỷ lệ</th></tr></thead>
+        <tbody>
+          <?php
+          $totalU = array_sum(array_column($usersByRole ?? [], 'cnt'));
+          foreach ($usersByRole ?? [] as $r):
+            $pct = $totalU > 0 ? round($r['cnt'] / $totalU * 100) : 0;
+          ?>
+          <tr>
+            <td class="font-bold"><?= htmlspecialchars($r['role_name']) ?></td>
+            <td style="text-align:right;" class="font-bold"><?= $r['cnt'] ?></td>
+            <td style="text-align:right;">
+              <div style="display:flex;align-items:center;gap:8px;justify-content:flex-end;">
+                <div style="width:60px;height:4px;background:var(--border-soft);border-radius:2px;overflow:hidden;">
+                  <div style="width:<?= $pct ?>%;height:4px;background:var(--primary);border-radius:2px;"></div>
+                </div>
+                <span class="text-muted" style="font-size:12px;width:28px;text-align:right;"><?= $pct ?>%</span>
+              </div>
+            </td>
+          </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Server metrics -->
+  <div class="admin-card" style="margin-bottom:0;">
+    <div class="admin-card-header">
+      <div class="admin-card-title">Thông số máy chủ</div>
+    </div>
+    <div class="admin-card-body">
+      <?php foreach ($serverMetrics ?? [] as $k => $v): ?>
+        <div class="metric-row">
+          <span class="metric-key"><?= $k ?></span>
+          <span class="metric-val"><?= htmlspecialchars($v) ?></span>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top:16px;"></div>
+
+<!-- Activity Logs -->
+<div class="admin-card">
+  <div class="admin-card-header">
+    <div class="admin-card-title">
+      <div class="admin-card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      Nhật ký hoạt động gần đây
+    </div>
+    <a href="<?= BASE_URL ?>admin/log" class="btn-admin btn-admin-secondary btn-admin-sm">Xem tất cả →</a>
+  </div>
+  <div class="admin-card-body p-0">
+    <table class="admin-table">
+      <thead><tr><th>Hành động</th><th>Người thực hiện</th><th>Bảng / Đối tượng</th><th>Mô tả</th><th>Thời gian</th></tr></thead>
+      <tbody>
+        <?php foreach ($recentLogs ?? [] as $log): ?>
+        <tr>
+          <td><span class="badge badge-secondary" style="font-family:monospace;"><?= htmlspecialchars($log['action']) ?></span></td>
+          <td class="font-bold"><?= htmlspecialchars($log['full_name'] ?? $log['username'] ?? 'Hệ thống') ?></td>
+          <td class="text-muted"><?= htmlspecialchars($log['table_name'] ?? '—') ?></td>
+          <td class="text-muted" style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><?= htmlspecialchars($log['description'] ?? '') ?></td>
+          <td class="text-muted"><?= date('d/m H:i', strtotime($log['created_at'])) ?></td>
+        </tr>
+        <?php endforeach; ?>
+        <?php if (empty($recentLogs)): ?>
+        <tr><td colspan="5" class="table-empty"><div class="table-empty-text">Chưa có nhật ký nào.</div></td></tr>
+        <?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Email Queue -->
+<div class="admin-card">
+  <div class="admin-card-header">
+    <div class="admin-card-title">
+      <div class="admin-card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      </div>
+      Nhật ký Email gần đây
+    </div>
+    <a href="<?= BASE_URL ?>admin/emails" class="btn-admin btn-admin-secondary btn-admin-sm">Xem tất cả →</a>
+  </div>
+  <div class="admin-card-body p-0">
+    <table class="admin-table">
+      <thead><tr><th>Người nhận</th><th>Chủ đề</th><th>Loại</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
+      <tbody>
+        <?php foreach ($recentEmails ?? [] as $email): ?>
+        <tr>
+          <td class="font-mono"><?= htmlspecialchars($email['recipient_email']) ?></td>
+          <td class="text-muted" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><?= htmlspecialchars($email['subject']) ?></td>
+          <td><span class="badge badge-secondary"><?= htmlspecialchars($email['type']) ?></span></td>
+          <td><?php
+            $es = $email['status'];
+            echo match($es) {
+                'sent'   => '<span class="badge badge-success"><span class="badge-dot"></span>Đã gửi</span>',
+                'failed' => '<span class="badge badge-danger"><span class="badge-dot"></span>Thất bại</span>',
+                default  => '<span class="badge badge-secondary">' . $es . '</span>',
+            };
+          ?></td>
+          <td class="text-muted"><?= date('d/m H:i', strtotime($email['sent_at'])) ?></td>
+        </tr>
+        <?php endforeach; ?>
+        <?php if (empty($recentEmails)): ?>
+        <tr><td colspan="5" class="table-empty"><div class="table-empty-text">Chưa có log email nào.</div></td></tr>
+        <?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<?php endif; /* ===== END ROLE DASHBOARDS ===== */ ?>
+
+<!-- ======== CHARTS JS (for Owner) ======== -->
+<?php if ($roleId === 3): ?>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  const gridColor = 'rgba(0,0,0,0.06)';
-  const textColor = '#888780';
+  const grid  = 'rgba(0,0,0,0.045)';
+  const muted = '#94a3b8';
+  const baseOpts = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false, padding: 10, cornerRadius: 8, titleFont: { size: 12 }, bodyFont: { size: 12 } } },
+  };
 
-  // --- Biểu đồ doanh thu ---
+  /* Revenue bar + line */
   new Chart(document.getElementById('revenueChart'), {
-    type: 'bar',
     data: {
-      labels: <?= $revenueLabels ?>,
+      labels: <?= $chartRevLabels ?>,
       datasets: [
         {
-          label: 'Doanh thu (triệu)',
-          data: <?= $revenueValues ?>,
-          backgroundColor: '#7F77DD',
-          borderRadius: 4,
+          type: 'bar',
+          label: 'Doanh thu (triệu đ)',
+          data: <?= $chartRevValues ?>,
+          backgroundColor: 'rgba(0,144,74,0.12)',
+          borderColor: '#00904a',
+          borderWidth: 1.5,
+          borderRadius: 5,
           yAxisID: 'y',
         },
         {
-          label: 'Đơn hoàn thành',
-          data: <?= $completedValues ?>,
           type: 'line',
-          borderColor: '#1D9E75',
-          backgroundColor: 'rgba(29,158,117,0.08)',
+          label: 'Đơn hoàn thành',
+          data: <?= $chartCntValues ?>,
+          borderColor: '#94a3b8',
+          backgroundColor: 'rgba(148,163,184,0.06)',
           fill: true,
-          tension: 0.4,
+          tension: 0.45,
           pointRadius: 3,
-          pointBackgroundColor: '#1D9E75',
+          pointBackgroundColor: '#94a3b8',
+          borderWidth: 1.5,
           yAxisID: 'y2',
         }
       ]
     },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { mode: 'index', intersect: false }
-      },
+      ...baseOpts,
       scales: {
-        x:  { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } },
-        y:  { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 }, callback: v => v + 'M' }, position: 'left' },
+        x:  { grid: { color: grid, drawBorder: false }, ticks: { color: muted, font: { size: 11 } } },
+        y:  { grid: { color: grid, drawBorder: false }, ticks: { color: muted, font: { size: 11 }, callback: v => v + 'M' }, position: 'left' },
         y2: { display: false, position: 'right' }
       }
     }
   });
 
-  // --- Biểu đồ trạng thái đơn ---
+  /* Status doughnut */
   new Chart(document.getElementById('statusChart'), {
     type: 'doughnut',
     data: {
       labels: ['Hoàn thành', 'Đang xử lý', 'Chờ xác nhận', 'Đã huỷ'],
-      datasets: [{
-        data: <?= $statusValues ?>,
-        backgroundColor: ['#1D9E75', '#378ADD', '#BA7517', '#E24B4A'],
-        borderWidth: 2,
-        borderColor: '#fff',
-        hoverOffset: 6
-      }]
+      datasets: [{ data: <?= $chartStatus ?>, backgroundColor: ['#16a34a','#3b82f6','#d97706','#dc2626'], borderWidth: 2, borderColor: '#fff', hoverOffset: 4 }]
     },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: '68%',
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': ' + ctx.parsed + ' đơn' } }
-      }
-    }
+    options: { ...baseOpts, cutout: '70%', plugins: { ...baseOpts.plugins, tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': ' + ctx.parsed } } } }
   });
 
-  // --- Biểu đồ người dùng mới ---
-  new Chart(document.getElementById('userChart'), {
-    type: 'line',
-    data: {
-      labels: <?= $weekLabels ?>,
-      datasets: [{
-        label: 'Người dùng mới',
-        data: <?= $weeklyValues ?>,
-        borderColor: '#378ADD',
-        backgroundColor: 'rgba(55,138,221,0.10)',
-        fill: true,
-        tension: 0.4,
-        pointRadius: 4,
-        pointBackgroundColor: '#378ADD',
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } },
-        y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 }, stepSize: 1 } }
-      }
-    }
-  });
-
-  // --- Biểu đồ top danh mục ---
-  new Chart(document.getElementById('catChart'), {
-    type: 'bar',
-    data: {
-      labels: <?= $catLabels ?>,
-      datasets: [{
-        label: 'Doanh số',
-        data: <?= $catValues ?>,
-        backgroundColor: ['#7F77DD', '#AFA9EC', '#CECBF6', '#D4537E', '#ED93B1'],
-        borderRadius: 4,
-      }]
-    },
-    options: {
-      indexAxis: 'y',
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } },
-        y: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } }
-      }
-    }
-  });
+  /* Categories bar */
+  if (document.getElementById('catChart')) {
+    new Chart(document.getElementById('catChart'), {
+      type: 'bar',
+      data: {
+        labels: <?= $chartCatLabels ?? '[]' ?>,
+        datasets: [{ label: 'Doanh số', data: <?= $chartCatValues ?? '[]' ?>, backgroundColor: 'rgba(0,144,74,0.1)', borderColor: '#00904a', borderWidth: 1.5, borderRadius: 4 }]
+      },
+      options: { ...baseOpts, indexAxis: 'y', scales: {
+        x: { grid: { color: grid, drawBorder: false }, ticks: { color: muted, font: { size: 11 } } },
+        y: { grid: { display: false }, ticks: { color: muted, font: { size: 11 } } }
+      }}
+    });
+  }
 });
 </script>
+<?php endif; ?>
 
-<?php include __DIR__ . '/../layout/footer.php'; ?>
+<?php include __DIR__ . '/../layout/admin_footer.php'; ?>

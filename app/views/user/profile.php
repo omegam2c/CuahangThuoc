@@ -1,4 +1,10 @@
-<?php include __DIR__ . '/../layout/header.php'; ?>
+<?php 
+if (isset($_SESSION['role_id']) && in_array($_SESSION['role_id'], [1, 2, 3])) {
+    include __DIR__ . '/../layout/admin_header.php'; 
+} else {
+    include __DIR__ . '/../layout/header.php'; 
+}
+?>
 
 <style>
     /* Profile Specific Styles */
@@ -212,6 +218,7 @@
                         <span>👤</span> Thông tin cá nhân
                     </a>
                 </li>
+                <?php if (!isset($_SESSION['role_id']) || $_SESSION['role_id'] == 4): ?>
                 <li>
                     <a href="<?= BASE_URL ?>account/orders">
                         <span>📦</span> Lịch sử đơn hàng
@@ -222,6 +229,7 @@
                         <span>🛒</span> Giỏ hàng của tôi
                     </a>
                 </li>
+                <?php endif; ?>
                 <li style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 20px;">
                     <a href="<?= BASE_URL ?>auth/logout" style="color: var(--red);">
                         <span>🚪</span> Đăng xuất
@@ -327,4 +335,10 @@
 
 <div style="margin-bottom: 80px;"></div>
 
-<?php include __DIR__ . '/../layout/footer.php'; ?>
+<?php 
+if (isset($_SESSION['role_id']) && in_array($_SESSION['role_id'], [1, 2, 3])) {
+    include __DIR__ . '/../layout/admin_footer.php'; 
+} else {
+    include __DIR__ . '/../layout/footer.php'; 
+}
+?>

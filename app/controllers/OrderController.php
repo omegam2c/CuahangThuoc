@@ -148,7 +148,7 @@ class OrderController extends BaseController {
         $prescriptionImage = null;
         if ($hasRx) {
             if (isset($_FILES['prescription']) && $_FILES['prescription']['error'] === UPLOAD_ERR_OK) {
-                $uploadDir = __DIR__ . '/../../app/storage/prescriptions/';
+                $uploadDir = __DIR__ . '/../../storage/prescriptions/';
                 if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
                 
                 $fileExtension = pathinfo($_FILES['prescription']['name'], PATHINFO_EXTENSION);

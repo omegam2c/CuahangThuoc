@@ -1,4 +1,4 @@
-<?php include __DIR__ . '/../layout/header.php'; ?>
+<?php include __DIR__ . '/../layout/admin_header.php'; ?>
 
 <style>
     :root {
@@ -301,4 +301,4 @@ function updateUnit(selectElem) {
 }
 </script>
 
-<?php include __DIR__ . '/../layout/footer.php'; ?>
+<?php include __DIR__ . '/../layout/admin_footer.php'; ?>

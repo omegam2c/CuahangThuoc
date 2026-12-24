@@ -44,7 +44,9 @@
         <h1>Upload đơn thuốc —<br>nhận hàng <strong>tận nhà</strong></h1>
         <p>Giao nhanh 2 giờ trong nội thành TP.HCM và Hà Nội</p>
         <div class="hero-actions">
+          <?php if (!isset($_SESSION['role_id']) || $_SESSION['role_id'] == 4): ?>
           <a href="<?= BASE_URL ?>prescription/upload" class="btn btn-primary">Upload đơn thuốc</a>
+          <?php endif; ?>
         </div>
       </div>
     </div>
@@ -138,7 +140,9 @@
         <div class="promo-strip-text">
           <h3>Upload đơn thuốc</h3>
           <p>Dược sĩ tư vấn & giao thuốc tận nhà</p>
+          <?php if (!isset($_SESSION['role_id']) || $_SESSION['role_id'] == 4): ?>
           <a href="<?= BASE_URL ?>prescription/upload" class="btn btn-white-outline">Upload ngay</a>
+          <?php endif; ?>
         </div>
         <div class="promo-strip-img">📋</div>
       </div>
@@ -197,9 +201,11 @@
                onerror="this.onerror=null;this.src='https://placehold.co/600x600/f3f4f6/374151?text=No+Image';">
           <div class="product-actions-hover">
             <?php if (($p['stock_quantity'] ?? 0) > 0): ?>
+              <?php if (!isset($_SESSION['role_id']) || $_SESSION['role_id'] == 4): ?>
               <button class="btn-quick-add" onclick="addToCart(<?= $p['product_id'] ?>)">
                 🛒 Thêm vào giỏ
               </button>
+              <?php endif; ?>
             <?php else: ?>
               <button class="btn-quick-add" disabled style="background: #999; cursor: not-allowed; border-color: #999;">
                 Hết hàng
@@ -263,9 +269,11 @@
                onerror="this.onerror=null;this.src='https://placehold.co/600x600/f3f4f6/374151?text=No+Image';">
           <div class="product-actions-hover">
             <?php if (($p['stock_quantity'] ?? 0) > 0): ?>
+              <?php if (!isset($_SESSION['role_id']) || $_SESSION['role_id'] == 4): ?>
               <button class="btn-quick-add" onclick="addToCart(<?= $p['product_id'] ?>)">
                 🛒 Thêm vào giỏ
               </button>
+              <?php endif; ?>
             <?php else: ?>
               <button class="btn-quick-add" disabled style="background: #999; cursor: not-allowed; border-color: #999;">
                 Hết hàng
@@ -325,9 +333,11 @@
                onerror="this.onerror=null;this.src='https://placehold.co/600x600/f3f4f6/374151?text=No+Image';">
           <div class="product-actions-hover">
             <?php if (($p['stock_quantity'] ?? 0) > 0): ?>
+              <?php if (!isset($_SESSION['role_id']) || $_SESSION['role_id'] == 4): ?>
               <button class="btn-quick-add" onclick="addToCart(<?= $p['product_id'] ?>)">
                 🛒 Thêm vào giỏ
               </button>
+              <?php endif; ?>
             <?php else: ?>
               <button class="btn-quick-add" disabled style="background: #999; cursor: not-allowed; border-color: #999;">
                 Hết hàng

@@ -97,7 +97,9 @@
         <div class="dropdown-menu account-menu">
           <?php if (isset($_SESSION['user'])): ?>
             <a href="<?= BASE_URL ?>account">Thông tin tài khoản</a>
+            <?php if (!isset($_SESSION['role_id']) || $_SESSION['role_id'] == 4): ?>
             <a href="<?= BASE_URL ?>account/orders">Đơn hàng của tôi</a>
+            <?php endif; ?>
             <?php if (in_array($_SESSION['role_id'], [1, 2, 3])): ?>
                 <hr>
                 <a href="<?= BASE_URL ?>doctor/dashboard" style="color: var(--green); font-weight: bold;">👨‍⚕️ Trang chuyên môn</a>
@@ -137,6 +139,7 @@
       ?>
 
       <!-- Giỏ hàng -->
+      <?php if (!isset($_SESSION['role_id']) || $_SESSION['role_id'] == 4): ?>
       <a href="<?= BASE_URL ?>cart" class="header-action header-cart">
         <span class="action-icon cart-icon-wrap">
           🛒
@@ -151,6 +154,7 @@
           </strong>
         </div>
       </a>
+      <?php endif; ?>
 
     </div>
   </div>

@@ -140,12 +140,10 @@ require_once __DIR__ . '/../../../config/pusher_config.php';
             
             // Nếu đang ở dashboard, tự động load lại trang để lấy danh sách từ DB
             // (Nếu bạn muốn pop-up vẫn hiện trên dashboard thì có thể bỏ comment block if dưới đây)
-            /*
-            if (window.location.href.includes('dashboard')) {
+            if (window.location.href.includes('doctor/dashboard')) {
                 window.location.reload();
                 return;
             }
-            */
             
             g_currentRequestId = data.request_id;
             document.getElementById('globalIncomingAlert').classList.add('show');

@@ -12,7 +12,7 @@ class AdminSettingsController extends BaseController {
             $this->redirect(BASE_URL . 'auth/login');
         }
         $this->checkPermission('system_config'); // Ref point 🔴
-        $this->settingsFile = __DIR__ . '/../../storage/settings.json'; // Ref point 🟡 - Private Storage
+        $this->settingsFile = __DIR__ . '/../../../storage/settings.json'; // Ref point 🟡 - Private Storage
     }
 
     private function loadSettings(): array {
@@ -26,9 +26,10 @@ class AdminSettingsController extends BaseController {
         return [
             'site_name' => 'Nhà thuốc 1985',
             'email'     => 'admin@1985.com',
-            'lang'      => 'vi',
-            'notify'    => true,
-            'twofa'     => false,
+            'maintenance_mode'     => false,
+            'disable_checkout'     => false,
+            'disable_registration' => false,
+            'maintenance_message'  => 'Hệ thống đang được bảo trì nâng cấp. Vui lòng quay lại sau.',
         ];
     }
 
@@ -53,11 +54,12 @@ class AdminSettingsController extends BaseController {
             $this->validateCsrf(); // CSRF Protection (Ref point 🟡)
 
             $data = [
-                'site_name' => htmlspecialchars($_POST['site_name'] ?? 'Nhà thuốc 1985'), // XSS Protection
-                'email'     => filter_var($_POST['email'] ?? '', FILTER_SANITIZE_EMAIL),
-                'lang'      => $_POST['lang'] ?? 'vi',
-                'notify'    => isset($_POST['notify']),
-                'twofa'     => isset($_POST['twofa']),
+                'site_name'            => htmlspecialchars($_POST['site_name'] ?? 'Nhà thuốc 1985'), // XSS Protection
+                'email'                => filter_var($_POST['email'] ?? '', FILTER_SANITIZE_EMAIL),
+                'maintenance_mode'     => isset($_POST['maintenance_mode']),
+                'disable_checkout'     => isset($_POST['disable_checkout']),
+                'disable_registration' => isset($_POST['disable_registration']),
+                'maintenance_message'  => htmlspecialchars($_POST['maintenance_message'] ?? ''),
             ];
 
             $this->saveSettingsData($data);
