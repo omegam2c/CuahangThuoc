@@ -3,7 +3,7 @@
 Hệ thống quản lý nhà thuốc toàn diện với các tính năng dành cho Khách hàng, Dược sĩ và Quản trị viên.
 
 ## 🚀 Tính năng chính
-- **Khách hàng**: Tìm kiếm sản phẩm, đặt hàng, gửi đơn thuốc online, chat với dược sĩ.
+- **Khách hàng**: Tìm kiếm sản phẩm, đặt hàng, gửi đơn thuốc online, chat với dược sĩ, thanh toán QR 
 - **Dược sĩ**: Phê duyệt đơn thuốc, kê đơn trực tuyến, tư vấn khách hàng.
 - **Quản trị viên**: Quản lý kho dược (FEFO/Hạn dùng), báo cáo doanh thu AI, nhật ký hệ thống, quản lý người dùng & phân quyền.
 
